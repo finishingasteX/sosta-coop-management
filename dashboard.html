@@ -1,11 +1,10 @@
-
 <!DOCTYPE html>
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>সস্তা ক্ষুদ্র সমবায় সমিতি</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<title>সস্তা ক্ষুদ্র সমবায় সমিতি - ড্যাশবোর্ড</title>
+<script src="https://jsdelivr.net"></script>
 <script src="./config.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -14,136 +13,232 @@ header{background:#126b43;color:white;padding:22px 15px;text-align:center}
 header h2{margin:0 0 7px}
 header p{margin:0;font-size:14px}
 main{max-width:950px;margin:25px auto;padding:15px}
-.welcome{background:white;padding:20px;border-radius:12px;margin-bottom:20px}
+.welcome{background:white;padding:20px;border-radius:12px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.welcome h3{margin:0 0 5px}
+.welcome p{margin:0;color:#607568;font-size:14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:15px}
-.card{background:white;border-radius:12px;padding:22px;text-decoration:none;color:#173b2b;border:1px solid #dce9df;box-shadow:0 3px 10px #0000000a}
+.card{background:white;border-radius:12px;padding:22px;text-decoration:none;color:#173b2b;border:1px solid #dce9df;box-shadow:0 3px 10px #0000000a;transition:0.2s}
 .card h3{margin:0 0 10px;color:#126b43}
 .card p{margin:0;color:#607568;font-size:14px}
 .card:hover{border-color:#168653;transform:translateY(-2px)}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
-.stat{background:white;padding:18px;border-radius:12px;text-align:center}
-.stat strong{display:block;font-size:26px;color:#126b43;margin-top:8px}
-button{background:#b42318;color:white;border:0;padding:11px 18px;border-radius:7px;cursor:pointer}
-#message{padding:20px;text-align:center}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:20px}
+.stat{background:white;padding:18px;border-radius:12px;text-align:center;border:1px solid #dce9df;box-shadow:0 2px 6px #00000008}
+.stat span{font-size:14px;color:#4a6356;font-weight:bold}
+.stat strong{display:block;font-size:24px;color:#126b43;margin-top:8px}
+.stat.due strong{color:#b42318}
+.stat.ext strong{color:#1d4ed8}
+button{background:#b42318;color:white;border:0;padding:10px 18px;border-radius:7px;cursor:pointer;font-size:14px}
+button:hover{background:#911b12}
+#message{padding:20px;text-align:center;font-weight:bold}
+#error-box{background:#fef2f2;color:#991b1b;border:1px solid #f87171;padding:12px;border-radius:8px;margin-bottom:15px;display:none;font-size:14px}
 footer{text-align:center;color:#718477;padding:25px;font-size:13px}
 </style>
 </head>
 <body>
 
 <header>
-<h2>সস্তা ক্ষুদ্র সমবায় সমিতি</h2>
-<p>Management Dashboard</p>
+  <h2>সস্তা ক্ষুদ্র সমবায় সমিতি</h2>
+  <p>Management Dashboard</p>
 </header>
 
 <main>
-<div id="message">লোড হচ্ছে...</div>
+  <div id="message">লোড হচ্ছে...</div>
+  <div id="error-box"></div>
 
-<div id="app" style="display:none">
-<div class="welcome">
-<h3>স্বাগতম, Admin</h3>
-<p>আপনার সমিতির ব্যবস্থাপনা প্যানেল।</p>
-<button onclick="logout()">লগআউট</button>
-</div>
+  <div id="app" style="display:none">
+    <div class="welcome">
+      <div>
+        <h3>স্বাগতম, Admin</h3>
+        <p>আপনার সমিতির ব্যবস্থাপনা ও আর্থিক সারসংক্ষেপ প্যানেল।</p>
+      </div>
+      <button onclick="logout()">লগআউট</button>
+    </div>
 
-<div class="stats">
-<div class="stat">মোট সদস্য<strong id="members">০</strong></div>
-<div class="stat">ঋণ প্রদান<strong id="given">৳০</strong></div>
-<div class="stat">ঋণ গ্রহণ<strong id="received">৳০</strong></div>
-</div>
+    <!-- ৬টি আর্থিক হিসাবের কার্ড -->
+    <div class="stats">
+      <div class="stat">
+        <span>মোট সদস্য</span>
+        <strong id="members">০</strong>
+      </div>
+      <div class="stat">
+        <span>মোট ঋণ প্রদান (আসল)</span>
+        <strong id="given">৳০</strong>
+      </div>
+      <div class="stat">
+        <span>কিস্তি আদায় (সদস্য থেকে)</span>
+        <strong id="collected">৳০</strong>
+      </div>
+      <div class="stat due">
+        <span>সদস্যের কাছে বকেয়া</span>
+        <strong id="member-due">৳০</strong>
+      </div>
+      <div class="stat ext">
+        <span>মোট ঋণ গ্রহণ (সমিতির)</span>
+        <strong id="received">৳০</strong>
+      </div>
+      <div class="stat due">
+        <span>সমিতির ঋণ বকেয়া</span>
+        <strong id="samiti-due">৳০</strong>
+      </div>
+    </div>
 
-<div class="grid">
-<a class="card" href="./members.html">
-<h3>👥 সদস্য ব্যবস্থাপনা</h3>
-<p>নতুন সদস্য যোগ করুন এবং সদস্য তালিকা দেখুন।</p>
-</a>
+    <!-- নেভিগেশন মেনু -->
+    <div class="grid">
+      <a class="card" href="./members.html">
+        <h3>👥 সদস্য ব্যবস্থাপনা</h3>
+        <p>নতুন সদস্য যোগ করুন এবং সদস্য তালিকা দেখুন।</p>
+      </a>
 
-<a class="card" href="./loans.html">
-<h3>💰 ঋণ ব্যবস্থাপনা</h3>
-<p>সদস্যকে ঋণ প্রদান ও সমিতির ঋণ গ্রহণ করুন।</p>
-</a>
+      <a class="card" href="./loans.html">
+        <h3>💰 ঋণ ব্যবস্থাপনা</h3>
+        <p>সদস্যকে ঋণ প্রদান ও সমিতির ঋণ গ্রহণ করুন।</p>
+      </a>
 
-<a class="card" href="./loans.html">
-<h3>📥 কিস্তি আদায়</h3>
-<p>সদস্যদের ঋণের কিস্তি আদায়ের তথ্য দিন।</p>
-</a>
+      <a class="card" href="./loans.html">
+        <h3>📥 কিস্তি আদায়</h3>
+        <p>সদস্যদের ঋণের কিস্তি আদায়ের তথ্য দিন।</p>
+      </a>
 
-<a class="card" href="./loans.html">
-<h3>📤 কিস্তি পরিশোধ</h3>
-<p>সমিতির নেওয়া ঋণের কিস্তি পরিশোধের তথ্য দিন।</p>
-</a>
+      <a class="card" href="./loans.html">
+        <h3>📤 কিস্তি পরিশোধ</h3>
+        <p>সমিতির নেওয়া ঋণের কিস্তি পরিশোধের তথ্য দিন।</p>
+      </a>
 
-<a class="card" href="./loans.html">
-<h3>📊 ঋণ রিপোর্ট</h3>
-<p>ঋণ প্রদান, ঋণ গ্রহণ ও কিস্তির হিসাব দেখুন।</p>
-</a>
-</div>
-</div>
+      <a class="card" href="./loans.html">
+        <h3>📊 ঋণ রিপোর্ট</h3>
+        <p>ঋণ প্রদান, ঋণ গ্রহণ ও কিস্তির হিসাব দেখুন।</p>
+      </a>
+    </div>
+  </div>
 </main>
 
 <footer>সস্তা ক্ষুদ্র সমবায় সমিতি</footer>
 
 <script>
-const msg=document.getElementById("message");
-const app=document.getElementById("app");
+const msg = document.getElementById("message");
+const app = document.getElementById("app");
+const errorBox = document.getElementById("error-box");
 
-if(!window.ASTEX_CONFIG || !window.supabase){
-  msg.textContent="Config বা Supabase লোড হয়নি। config.js পরীক্ষা করুন।";
-}else{
-  const db=window.supabase.createClient(
+// টাকা ফরম্যাট করার ফাংশন
+function formatTaka(amount) {
+  return "৳" + Number(amount || 0).toLocaleString("en-IN");
+}
+
+function showError(text) {
+  errorBox.style.display = "block";
+  errorBox.textContent = "ডাটাবেস সতর্কতা: " + text;
+}
+
+if (!window.ASTEX_CONFIG || !window.supabase) {
+  msg.textContent = "Config বা Supabase লোড হয়নি। config.js পরীক্ষা করুন।";
+} else {
+  const db = window.supabase.createClient(
     window.ASTEX_CONFIG.SUPABASE_URL,
     window.ASTEX_CONFIG.SUPABASE_KEY
   );
 
-  async function start(){
-    const {data:{session},error}=await db.auth.getSession();
-    if(error || !session){
-      location.href="./index.html";
+  async function start() {
+    const { data: { session }, error } = await db.auth.getSession();
+    if (error || !session) {
+      location.href = "./index.html";
       return;
     }
 
-    const {data:admin,error:adminError}=await db
+    const { data: admin, error: adminError } = await db
       .from("coop_admins")
       .select("user_id,is_active")
-      .eq("user_id",session.user.id)
-      .eq("is_active",true)
+      .eq("user_id", session.user.id)
+      .eq("is_active", true)
       .maybeSingle();
 
-    if(adminError || !admin){
-      msg.textContent="আপনার Admin অনুমতি নেই।";
+    if (adminError || !admin) {
+      msg.textContent = "আপনার Admin অনুমতি নেই।";
       return;
     }
 
-    app.style.display="block";
-    msg.style.display="none";
+    app.style.display = "block";
+    msg.style.display = "none";
     await loadStats();
   }
 
-  async function loadStats(){
-    const [m,g,r]=await Promise.all([
-      db.from("coop_members").select("id",{count:"exact",head:true}),
-      db.from("coop_member_loans").select("loan_amount"),
-      db.from("coop_external_loans").select("loan_amount")
-    ]);
+  async function loadStats() {
+    try {
+      // ১. মূল টেবিলগুলো থেকে ডাটা আনা
+      const [m, g, r] = await Promise.all([
+        db.from("coop_members").select("id", { count: "exact", head: true }),
+        db.from("coop_member_loans").select("*"),
+        db.from("coop_external_loans").select("*")
+      ]);
 
-    if(!m.error) document.getElementById("members").textContent=m.count ?? 0;
+      if (m.error) showError("coop_members: " + m.error.message);
+      if (g.error) showError("coop_member_loans: " + g.error.message);
+      if (r.error) showError("coop_external_loans: " + r.error.message);
 
-    if(!g.error){
-      const total=(g.data||[]).reduce((s,x)=>s+Number(x.loan_amount||0),0);
-      document.getElementById("given").textContent="৳"+total.toLocaleString("en-IN");
-    }
+      // মোট সদস্য
+      if (!m.error) {
+        document.getElementById("members").textContent = (m.count ?? 0).toLocaleString("en-IN");
+      }
 
-    if(!r.error){
-      const total=(r.data||[]).reduce((s,x)=>s+Number(x.loan_amount||0),0);
-      document.getElementById("received").textContent="৳"+total.toLocaleString("en-IN");
+      // ২. সদস্যকে ঋণ প্রদান, আদায় এবং বকেয়া হিসাব
+      if (!g.error) {
+        const memberLoans = g.data || [];
+        let totalGiven = 0;
+        let totalMemberPayable = 0;
+        let totalCollected = 0;
+
+        memberLoans.forEach(loan => {
+          const principal = Number(loan.loan_amount || 0);
+          // যদি টেবিলে total_payable কলাম থাকে তবে সেটি নেবে, নাহলে সুদসহ হিসাব করবে
+          const interest = (principal * Number(loan.interest_rate || 0) * Number(loan.duration_months || 12)) / (12 * 100);
+          const payable = Number(loan.total_payable ?? (principal + interest));
+          const paid = Number(loan.paid_amount ?? loan.collected_amount ?? 0);
+
+          totalGiven += principal;
+          totalMemberPayable += payable;
+          totalCollected += paid;
+        });
+
+        const memberDue = Math.max(0, totalMemberPayable - totalCollected);
+
+        document.getElementById("given").textContent = formatTaka(totalGiven);
+        document.getElementById("collected").textContent = formatTaka(totalCollected);
+        document.getElementById("member-due").textContent = formatTaka(memberDue);
+      }
+
+      // ৩. সমিতির ঋণ গ্রহণ, পরিশোধ এবং বকেয়া হিসাব
+      if (!r.error) {
+        const extLoans = r.data || [];
+        let totalReceived = 0;
+        let totalSamitiPayable = 0;
+        let totalRepaid = 0;
+
+        extLoans.forEach(loan => {
+          const principal = Number(loan.loan_amount || 0);
+          const interest = (principal * Number(loan.interest_rate || 0) * Number(loan.duration_months || 12)) / (12 * 100);
+          const payable = Number(loan.total_payable ?? (principal + interest));
+          const paid = Number(loan.paid_amount ?? loan.repaid_amount ?? 0);
+
+          totalReceived += principal;
+          totalSamitiPayable += payable;
+          totalRepaid += paid;
+        });
+
+        const samitiDue = Math.max(0, totalSamitiPayable - totalRepaid);
+
+        document.getElementById("received").textContent = formatTaka(totalReceived);
+        document.getElementById("samiti-due").textContent = formatTaka(samitiDue);
+      }
+    } catch (err) {
+      showError(err.message);
     }
   }
 
-  async function logout(){
+  async function logout() {
     await db.auth.signOut();
-    location.href="./index.html";
+    location.href = "./index.html";
   }
 
-  window.logout=logout;
+  window.logout = logout;
   start();
 }
 </script>
