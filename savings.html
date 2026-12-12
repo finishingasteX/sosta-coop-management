@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>সঞ্চয় ব্যবস্থাপনা</title>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./config.js"></script>
 
@@ -23,6 +24,17 @@ input,select,textarea{width:100%;padding:12px;border:1px solid #ccd8ce;border-ra
 textarea{min-height:65px}
 button{padding:12px 18px;border:0;border-radius:7px;cursor:pointer;font-weight:bold}
 .save{background:#16834c;color:white}
+.save:disabled{opacity:.6;cursor:not-allowed}
+.searchbox{position:relative}
+#memberDropdown{
+ display:none;position:absolute;top:75px;left:0;right:0;
+ background:white;border:1px solid #ccd8ce;border-radius:8px;
+ max-height:240px;overflow-y:auto;z-index:9999;
+ box-shadow:0 5px 15px #0002;
+}
+.member-option{padding:12px;border-bottom:1px solid #eee;cursor:pointer}
+.member-option:hover{background:#eaf5ed}
+.member-option b{color:#145c39}
 #memberInfo{background:#eaf5ed;padding:12px;border-radius:8px;margin-top:10px;display:none}
 #message{margin-top:14px;font-weight:bold}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
@@ -60,18 +72,16 @@ th{background:#eaf3ec;color:#145c39}
 
 <div class="grid">
 
-<div>
-<label>Member ID নির্বাচন করুন *</label>
-<input id="memberNo" list="memberOptions"
-placeholder="Member ID লিখুন বা নির্বাচন করুন"
-autocomplete="off" required>
-<datalist id="memberOptions"></datalist>
+<div class="searchbox">
+<label>Member ID / সদস্যের নাম *</label>
+<input id="memberNo" placeholder="ID অথবা নাম লিখুন..." autocomplete="off" required>
+<div id="memberDropdown"></div>
 <div id="memberInfo"></div>
 </div>
 
 <div>
 <label>সদস্যের নাম</label>
-<input id="memberName" readonly placeholder="স্বয়ংক্রিয়ভাবে আসবে">
+<input id="memberName" readonly placeholder="সদস্য নির্বাচন করুন">
 </div>
 
 <div>
@@ -115,9 +125,9 @@ autocomplete="off" required>
 <div class="card">
 <h3>সঞ্চয়ের সারাংশ</h3>
 <div class="stats">
-<div class="stat">মোট জমা<strong id="depositTotal">৳ 0</strong></div>
-<div class="stat">মোট উত্তোলন<strong id="withdrawTotal">৳ 0</strong></div>
-<div class="stat">নিট সঞ্চয়<strong id="netTotal">৳ 0</strong></div>
+<div class="stat">মোট জমা<strong id="depositTotal">৳ 0.00</strong></div>
+<div class="stat">মোট উত্তোলন<strong id="withdrawTotal">৳ 0.00</strong></div>
+<div class="stat">নিট সঞ্চয়<strong id="netTotal">৳ 0.00</strong></div>
 </div>
 </div>
 
@@ -148,7 +158,6 @@ autocomplete="off" required>
 let db;
 let allMembers=[];
 let selectedMember=null;
-let savingsData=[];
 
 const $=id=>document.getElementById(id);
 
@@ -209,44 +218,81 @@ async function loadMembers(){
 
  const {data,error}=await db.from("coop_members")
  .select("id,member_no,full_name,status")
- .eq("status","active")
  .order("member_no");
 
  if(error){
-  alert("সদস্য তালিকা লোড হয়নি: "+error.message);
+  message("সদস্য তালিকা লোড হয়নি: "+error.message);
   return;
  }
 
- allMembers=data||[];
-
- $("memberOptions").innerHTML=allMembers.map(m=>
-  `<option value="${safe(m.member_no)}">${safe(m.full_name)}</option>`
- ).join("");
+ allMembers=(data||[]).filter(m=>
+  String(m.status||"").toLowerCase()==="active"
+ );
 }
 
-$("memberNo").addEventListener("input",function(){
+function showDropdown(){
 
- const no=this.value.trim();
+ const search=$("memberNo").value.trim().toLowerCase();
+ const box=$("memberDropdown");
 
- selectedMember=allMembers.find(m=>m.member_no===no)||null;
+ selectedMember=null;
+ $("memberName").value="";
+ $("memberInfo").style.display="none";
 
- $("memberName").value=selectedMember?selectedMember.full_name:"";
+ if(!search){
+  box.style.display="none";
+  return;
+ }
 
- if(selectedMember){
-  $("memberInfo").style.display="block";
-  $("memberInfo").textContent=
-   "নির্বাচিত সদস্য: "+selectedMember.full_name;
- }else{
-  $("memberInfo").style.display="none";
+ const matches=allMembers.filter(m=>
+  String(m.member_no||"").toLowerCase().includes(search) ||
+  String(m.full_name||"").toLowerCase().includes(search)
+ );
+
+ if(!matches.length){
+  box.innerHTML='<div class="member-option">কোনো Active সদস্য পাওয়া যায়নি</div>';
+  box.style.display="block";
+  return;
+ }
+
+ box.innerHTML=matches.map((m,i)=>`
+  <div class="member-option" data-index="${i}">
+   <b>${safe(m.member_no)}</b><br>
+   ${safe(m.full_name)}
+  </div>
+ `).join("");
+
+ box.style.display="block";
+
+ box.querySelectorAll("[data-index]").forEach(el=>{
+  el.addEventListener("click",()=>{
+   const m=matches[Number(el.dataset.index)];
+
+   selectedMember=m;
+   $("memberNo").value=m.member_no;
+   $("memberName").value=m.full_name;
+   $("memberInfo").textContent="নির্বাচিত সদস্য: "+m.full_name;
+   $("memberInfo").style.display="block";
+   box.style.display="none";
+  });
+ });
+}
+
+$("memberNo").addEventListener("input",showDropdown);
+$("memberNo").addEventListener("focus",showDropdown);
+
+document.addEventListener("click",e=>{
+ if(!e.target.closest(".searchbox")){
+  $("memberDropdown").style.display="none";
  }
 });
 
-$("savingForm").addEventListener("submit",async function(e){
+$("savingForm").addEventListener("submit",async e=>{
 
  e.preventDefault();
 
- if(!selectedMember||selectedMember.member_no!==$("memberNo").value.trim()){
-  message("Dropdown থেকে সঠিক সদস্য নির্বাচন করুন");
+ if(!selectedMember || selectedMember.member_no!==$("memberNo").value.trim()){
+  message("Dropdown থেকে সদস্য নির্বাচন করুন");
   $("memberNo").focus();
   return;
  }
@@ -287,6 +333,7 @@ $("savingForm").addEventListener("submit",async function(e){
  selectedMember=null;
  $("memberName").value="";
  $("memberInfo").style.display="none";
+ $("memberDropdown").style.display="none";
  $("date").value=new Date().toLocaleDateString("en-CA");
 
  await loadHistory();
@@ -304,15 +351,13 @@ async function loadHistory(){
   return;
  }
 
- savingsData=data||[];
-
- const ids=[...new Set(savingsData.map(x=>x.member_id).filter(Boolean))];
+ const ids=[...new Set((data||[]).map(x=>x.member_id).filter(Boolean))];
  let members={};
 
  if(ids.length){
   const {data:ms,error:memberError}=await db.from("coop_members")
-   .select("id,member_no,full_name")
-   .in("id",ids);
+  .select("id,member_no,full_name")
+  .in("id",ids);
 
   if(memberError){
    $("list").innerHTML="<tr><td colspan='6'>"+safe(memberError.message)+"</td></tr>";
@@ -324,21 +369,21 @@ async function loadHistory(){
 
  let deposits=0,withdrawals=0;
 
- savingsData.forEach(x=>{
+ (data||[]).forEach(x=>{
   if(x.transaction_type==="deposit")deposits+=Number(x.amount);
-  else if(x.transaction_type==="withdrawal")withdrawals+=Number(x.amount);
+  if(x.transaction_type==="withdrawal")withdrawals+=Number(x.amount);
  });
 
  $("depositTotal").textContent=money(deposits);
  $("withdrawTotal").textContent=money(withdrawals);
  $("netTotal").textContent=money(deposits-withdrawals);
 
- if(!savingsData.length){
+ if(!data||!data.length){
   $("list").innerHTML="<tr><td colspan='6'>কোনো লেনদেন নেই</td></tr>";
   return;
  }
 
- $("list").innerHTML=savingsData.map(x=>{
+ $("list").innerHTML=data.map(x=>{
   const m=members[x.member_id]||{};
   return `<tr>
    <td>${safe(x.transaction_date)}</td>
@@ -353,5 +398,6 @@ async function loadHistory(){
 
 start();
 </script>
+
 </body>
 </html>
