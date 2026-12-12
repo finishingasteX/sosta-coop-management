@@ -1,0 +1,524 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>সদস্য লেনদেন স্টেটমেন্ট</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
+<script src="./config.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#f1f5f9;color:#172033;
+ font-family:"Noto Sans Bengali",Arial,sans-serif;
+}
+header{
+ background:#075b43;color:white;padding:20px;
+ text-align:center;
+}
+header h2{margin:0 0 6px}
+.container{max-width:1100px;margin:20px auto;padding:12px}
+.card{
+ background:white;padding:18px;border-radius:12px;
+ margin-bottom:16px;box-shadow:0 2px 10px #0000000c;
+}
+label{display:block;font-weight:bold;margin:12px 0 6px}
+input,select{
+ width:100%;padding:12px;border:1px solid #cbd5e1;
+ border-radius:7px;font-size:15px;background:white;
+}
+.grid{
+ display:grid;grid-template-columns:repeat(2,1fr);gap:12px;
+}
+button{
+ border:0;padding:12px 18px;border-radius:7px;
+ color:white;font-size:15px;font-weight:bold;
+ cursor:pointer;margin:5px 3px;
+}
+.green{background:#087b50}
+.blue{background:#2563eb}
+.red{background:#dc2626}
+.dark{background:#334155}
+button:disabled{opacity:.5}
+.stats{
+ display:grid;grid-template-columns:repeat(4,1fr);gap:10px;
+}
+.stat{
+ background:#ecfdf5;padding:15px;border-radius:9px;
+ text-align:center;border:1px solid #d1fae5;
+}
+.stat strong{display:block;font-size:19px;margin-top:8px}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{padding:10px;border:1px solid #e2e8f0;text-align:center}
+th{background:#075b43;color:white}
+tr:nth-child(even){background:#f8fafc}
+#message{padding:10px;color:#075b43;font-weight:bold}
+@media(max-width:650px){
+ .grid{grid-template-columns:1fr}
+ .stats{grid-template-columns:repeat(2,1fr)}
+ .container{padding:8px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>সস্তা ক্ষুদ্র সমবায় সমিতি</h2>
+<div>সদস্য ও সমিতির টাকা লেনদেন স্টেটমেন্ট</div>
+</header>
+
+<div class="container">
+
+<div class="card">
+<h3>রিপোর্ট নির্বাচন</h3>
+
+<label>রিপোর্টের ধরন</label>
+<select id="reportType">
+<option value="member">সদস্যের পূর্ণাঙ্গ স্টেটমেন্ট</option>
+<option value="savings">শুধু সঞ্চয় স্টেটমেন্ট</option>
+<option value="cooperative">সমিতির ঋণ গ্রহণ ও পরিশোধ</option>
+</select>
+
+<div id="memberArea">
+<label>সদস্য নির্বাচন করুন</label>
+<select id="memberSelect">
+<option value="">সদস্য লোড হচ্ছে...</option>
+</select>
+</div>
+
+<div class="grid">
+<div>
+<label>শুরুর তারিখ</label>
+<input type="date" id="fromDate">
+</div>
+<div>
+<label>শেষ তারিখ</label>
+<input type="date" id="toDate">
+</div>
+</div>
+
+<br>
+<button class="green" id="searchBtn">রিপোর্ট দেখুন</button>
+<button class="dark" onclick="location.href='dashboard.html'">ড্যাশবোর্ড</button>
+<div id="message">সিস্টেম লোড হচ্ছে...</div>
+</div>
+
+<div class="card">
+<h3 id="reportTitle">লেনদেনের সারাংশ</h3>
+<div class="stats">
+<div class="stat">মোট জমা<strong id="totalIn">৳০</strong></div>
+<div class="stat">মোট প্রদান<strong id="totalOut">৳০</strong></div>
+<div class="stat">নিট ব্যালেন্স<strong id="balance">৳০</strong></div>
+<div class="stat">মোট লেনদেন<strong id="totalCount">০</strong></div>
+</div>
+</div>
+
+<div class="card">
+<div style="display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center">
+<h3>লেনদেনের বিস্তারিত</h3>
+<div>
+<button class="red" id="pdfBtn">PDF ডাউনলোড</button>
+<button class="blue" id="excelBtn">Excel ডাউনলোড</button>
+</div>
+</div>
+
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>তারিখ</th>
+<th>বিবরণ</th>
+<th>রসিদ নং</th>
+<th>জমা / গ্রহণ</th>
+<th>উত্তোলন / প্রদান</th>
+<th>ব্যালেন্স</th>
+</tr>
+</thead>
+<tbody id="reportBody">
+<tr><td colspan="6">রিপোর্ট দেখুন</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+
+<script>
+let db;
+let currentRows=[];
+let currentTitle="লেনদেন স্টেটমেন্ট";
+let members=[];
+
+const $=id=>document.getElementById(id);
+const money=n=>"৳"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+
+function message(t){$("message").textContent=t}
+
+function dateValue(v){
+ return v ? String(v).slice(0,10) : "";
+}
+
+function addRow(list,date,type,receipt,inAmount,outAmount){
+ list.push({
+  date:dateValue(date),
+  type,
+  receipt:receipt||"-",
+  incoming:Number(inAmount||0),
+  outgoing:Number(outAmount||0)
+ });
+}
+
+async function init(){
+ try{
+  if(!window.supabase || !window.ASTEX_CONFIG){
+   throw Error("Supabase library অথবা config.js পাওয়া যায়নি");
+  }
+
+  db=window.supabase.createClient(
+   window.ASTEX_CONFIG.SUPABASE_URL,
+   window.ASTEX_CONFIG.SUPABASE_KEY
+  );
+
+  const {data:{session},error}=await db.auth.getSession();
+  if(error) throw error;
+  if(!session) throw Error("প্রথমে লগইন করুন");
+
+  const {data:admin,error:adminError}=await db
+   .from("coop_admins")
+   .select("user_id")
+   .eq("user_id",session.user.id)
+   .eq("is_active",true)
+   .maybeSingle();
+
+  if(adminError) throw adminError;
+  if(!admin) throw Error("আপনার অ্যাডমিন অনুমতি নেই");
+
+  await loadMembers();
+  message("সিস্টেম প্রস্তুত। রিপোর্ট নির্বাচন করুন।");
+
+ }catch(e){
+  message("সমস্যা: "+e.message);
+ }
+}
+
+async function loadMembers(){
+ const {data,error}=await db
+  .from("coop_members")
+  .select("id,member_no,full_name,mobile,status")
+  .order("member_no");
+
+ if(error) throw error;
+
+ members=data||[];
+
+ $("memberSelect").innerHTML=
+  '<option value="">সদস্য নির্বাচন করুন</option>';
+
+ members.forEach(m=>{
+  const op=document.createElement("option");
+  op.value=m.id;
+  op.textContent=m.member_no+" - "+m.full_name;
+  $("memberSelect").appendChild(op);
+ });
+}
+
+function inDateRange(date){
+ const d=dateValue(date);
+ const from=$("fromDate").value;
+ const to=$("toDate").value;
+
+ if(from && d<from) return false;
+ if(to && d>to) return false;
+ return true;
+}
+
+async function getAll(table,columns="*"){
+ const {data,error}=await db.from(table).select(columns);
+ if(error) throw error;
+ return data||[];
+}
+
+async function createReport(){
+ const mode=$("reportType").value;
+ const memberId=$("memberSelect").value;
+
+ if((mode==="member"||mode==="savings") && !memberId){
+  throw Error("একজন সদস্য নির্বাচন করুন");
+ }
+
+ let rows=[];
+
+ if(mode==="member"||mode==="savings"){
+
+  const {data:savings,error:sError}=await db
+   .from("coop_savings")
+   .select("*")
+   .eq("member_id",memberId);
+
+  if(sError) throw sError;
+
+  (savings||[]).forEach(s=>{
+   if(!inDateRange(s.transaction_date)) return;
+
+   if(s.transaction_type==="deposit"){
+    addRow(rows,s.transaction_date,"সঞ্চয় জমা",
+     s.receipt_no,s.amount,0);
+   }else if(s.transaction_type==="withdrawal"){
+    addRow(rows,s.transaction_date,"সঞ্চয় উত্তোলন",
+     s.receipt_no,0,s.amount);
+   }
+  });
+
+  if(mode==="member"){
+
+   const {data:loans,error:lError}=await db
+    .from("coop_member_loans")
+    .select("*")
+    .eq("member_id",memberId);
+
+   if(lError) throw lError;
+
+   const loanIds=(loans||[]).map(x=>x.id);
+
+   (loans||[]).forEach(l=>{
+    if(inDateRange(l.loan_date)){
+     addRow(rows,l.loan_date,"সদস্যকে ঋণ প্রদান",
+      l.id,0,l.loan_amount);
+    }
+   });
+
+   if(loanIds.length){
+    const {data:payments,error:pError}=await db
+     .from("coop_member_loan_payments")
+     .select("*")
+     .in("loan_id",loanIds);
+
+    if(pError) throw pError;
+
+    (payments||[]).forEach(p=>{
+     if(inDateRange(p.payment_date)){
+      addRow(rows,p.payment_date,"ঋণের কিস্তি আদায়",
+       p.receipt_no,p.amount,0);
+     }
+    });
+   }
+  }
+
+  currentTitle=mode==="savings"?
+   "সদস্যের সঞ্চয় স্টেটমেন্ট":
+   "সদস্যের পূর্ণাঙ্গ লেনদেন স্টেটমেন্ট";
+
+  const m=members.find(x=>String(x.id)===String(memberId));
+  if(m) currentTitle+=" - "+m.full_name+" ("+m.member_no+")";
+
+ }else{
+
+  const loans=await getAll("coop_external_loans");
+  const ids=loans.map(x=>x.id);
+
+  loans.forEach(l=>{
+   if(inDateRange(l.loan_date)){
+    addRow(rows,l.loan_date,"সমিতির ঋণ গ্রহণ",
+     l.id,l.loan_amount,0);
+   }
+  });
+
+  if(ids.length){
+   const {data:payments,error}=await db
+    .from("coop_external_loan_payments")
+    .select("*")
+    .in("loan_id",ids);
+
+   if(error) throw error;
+
+   (payments||[]).forEach(p=>{
+    if(inDateRange(p.payment_date)){
+     addRow(rows,p.payment_date,"সমিতির ঋণ পরিশোধ",
+      p.receipt_no,0,p.amount);
+    }
+   });
+  }
+
+  currentTitle="সমিতির ঋণ গ্রহণ ও পরিশোধ স্টেটমেন্ট";
+ }
+
+ rows.sort((a,b)=>a.date.localeCompare(b.date));
+
+ let balance=0;
+ rows.forEach(r=>{
+  balance+=r.incoming-r.outgoing;
+  r.balance=balance;
+ });
+
+ currentRows=rows;
+ renderReport();
+}
+
+function renderReport(){
+ $("reportTitle").textContent=currentTitle;
+
+ let incoming=0,outgoing=0,balance=0;
+ const body=$("reportBody");
+ body.innerHTML="";
+
+ if(!currentRows.length){
+  body.innerHTML='<tr><td colspan="6">কোনো লেনদেন পাওয়া যায়নি</td></tr>';
+ }
+
+ currentRows.forEach(r=>{
+  incoming+=r.incoming;
+  outgoing+=r.outgoing;
+  balance=r.balance;
+
+  const tr=document.createElement("tr");
+  [
+   r.date,r.type,r.receipt,
+   money(r.incoming),money(r.outgoing),money(r.balance)
+  ].forEach(value=>{
+   const td=document.createElement("td");
+   td.textContent=value;
+   tr.appendChild(td);
+  });
+  body.appendChild(tr);
+ });
+
+ $("totalIn").textContent=money(incoming);
+ $("totalOut").textContent=money(outgoing);
+ $("balance").textContent=money(incoming-outgoing);
+ $("totalCount").textContent=currentRows.length;
+}
+
+$("reportType").addEventListener("change",()=>{
+ const mode=$("reportType").value;
+ $("memberArea").style.display=
+  mode==="cooperative"?"none":"block";
+});
+
+$("searchBtn").addEventListener("click",async()=>{
+ try{
+  if($("fromDate").value && $("toDate").value &&
+     $("fromDate").value>$("toDate").value){
+   throw Error("তারিখের সীমা সঠিক নয়");
+  }
+  message("রিপোর্ট তৈরি হচ্ছে...");
+  $("searchBtn").disabled=true;
+  await createReport();
+  message("রিপোর্ট সফলভাবে তৈরি হয়েছে");
+ }catch(e){
+  message("রিপোর্ট সমস্যা: "+e.message);
+ }finally{
+  $("searchBtn").disabled=false;
+ }
+});
+
+$("excelBtn").addEventListener("click",()=>{
+ if(!currentRows.length){
+  alert("প্রথমে রিপোর্ট তৈরি করুন");
+  return;
+ }
+
+ const data=[[
+  "তারিখ","বিবরণ","রসিদ নম্বর",
+  "জমা/গ্রহণ","উত্তোলন/প্রদান","ব্যালেন্স"
+ ]];
+
+ currentRows.forEach(r=>{
+  data.push([
+   r.date,r.type,r.receipt,
+   r.incoming,r.outgoing,r.balance
+  ]);
+ });
+
+ data.push([]);
+ data.push(["মোট","","",
+  currentRows.reduce((s,r)=>s+r.incoming,0),
+  currentRows.reduce((s,r)=>s+r.outgoing,0),
+  currentRows.length?currentRows[currentRows.length-1].balance:0
+ ]);
+
+ const ws=XLSX.utils.aoa_to_sheet([
+  [ "সস্তা ক্ষুদ্র সমবায় সমিতি" ],
+  [currentTitle],
+  ["শুরুর তারিখ",$("fromDate").value||"সব"],
+  ["শেষ তারিখ",$("toDate").value||"সব"],
+  [],
+  ...data
+ ]);
+
+ ws["!cols"]=[
+  {wch:16},{wch:28},{wch:18},
+  {wch:18},{wch:18},{wch:18}
+ ];
+
+ const wb=XLSX.utils.book_new();
+ XLSX.utils.book_append_sheet(wb,ws,"Statement");
+
+ XLSX.writeFile(wb,"Cooperative-Statement.xlsx");
+});
+
+$("pdfBtn").addEventListener("click",()=>{
+ if(!currentRows.length){
+  alert("প্রথমে রিপোর্ট তৈরি করুন");
+  return;
+ }
+
+ try{
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:"landscape"});
+
+  doc.setFont("helvetica");
+  doc.setFontSize(17);
+  doc.text("SASTHA KHUSHRO KSHUDRA COOPERATIVE",148,15,{align:"center"});
+
+  doc.setFontSize(12);
+  doc.text("TRANSACTION STATEMENT",148,23,{align:"center"});
+
+  doc.setFontSize(10);
+  doc.text(currentTitle,14,33);
+  doc.text("From: "+($("fromDate").value||"All"),14,40);
+  doc.text("To: "+($("toDate").value||"All"),100,40);
+
+  const body=currentRows.map(r=>[
+   r.date,r.type,r.receipt,
+   r.incoming.toFixed(2),
+   r.outgoing.toFixed(2),
+   r.balance.toFixed(2)
+  ]);
+
+  doc.autoTable({
+   startY:46,
+   head:[["Date","Description","Receipt",
+    "Deposit / Received","Withdrawal / Paid","Balance"]],
+   body,
+   theme:"grid",
+   styles:{fontSize:8,cellPadding:3},
+   headStyles:{fillColor:[7,91,67]}
+  });
+
+  const y=doc.lastAutoTable.finalY+10;
+  const totalIn=currentRows.reduce((s,r)=>s+r.incoming,0);
+  const totalOut=currentRows.reduce((s,r)=>s+r.outgoing,0);
+
+  doc.text("Total Received: "+totalIn.toFixed(2),14,y);
+  doc.text("Total Paid: "+totalOut.toFixed(2),100,y);
+  doc.text("Net Balance: "+(totalIn-totalOut).toFixed(2),200,y);
+
+  doc.save("Cooperative-Statement.pdf");
+
+ }catch(e){
+  alert("PDF তৈরি করা যায়নি: "+e.message);
+ }
+});
+
+init();
+</script>
+
+</body>
+</html>
