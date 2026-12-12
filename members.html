@@ -1,0 +1,346 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>সদস্য নিবন্ধন | সস্তা ক্ষুদ্র সমবায় সমিতি</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./config.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#f1f5f2;color:#24352b;
+ font-family:Arial,"Noto Sans Bengali",sans-serif;
+}
+header{
+ background:#145c39;color:white;padding:18px;
+ text-align:center;
+}
+header h2{margin:0 0 6px}
+nav{margin-top:12px}
+nav a{color:white;margin:0 9px;text-decoration:none}
+.container{max-width:1000px;margin:22px auto;padding:12px}
+.card{
+ background:white;padding:22px;border-radius:12px;
+ box-shadow:0 3px 14px #00000010;margin-bottom:20px;
+}
+h3{color:#145c39;margin-top:0}
+.formgrid{
+ display:grid;grid-template-columns:repeat(2,1fr);gap:14px;
+}
+label{font-weight:bold;font-size:14px}
+input,select,textarea{
+ width:100%;padding:12px;border:1px solid #ccd8ce;
+ border-radius:7px;margin-top:6px;font-size:15px;
+}
+textarea{min-height:75px}
+button{
+ border:0;padding:12px 20px;border-radius:7px;
+ cursor:pointer;font-weight:bold;font-size:15px;
+}
+.save{background:#16834c;color:white}
+.clear{background:#e5ece7;color:#24352b}
+.delete{background:#c0392b;color:white;padding:7px 10px}
+.actions{display:flex;gap:10px;margin-top:18px}
+#message{margin-top:15px;font-weight:bold}
+table{width:100%;border-collapse:collapse;min-width:750px}
+th,td{padding:11px;border-bottom:1px solid #e5e9e6;text-align:left}
+th{background:#eaf3ec;color:#145c39}
+.tablewrap{overflow-x:auto}
+.small{color:#68776d;font-size:13px}
+@media(max-width:600px){
+ .formgrid{grid-template-columns:1fr}
+ .card{padding:15px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <h2>সস্তা ক্ষুদ্র সমবায় সমিতি</h2>
+ <div>সদস্য নিবন্ধন ব্যবস্থাপনা</div>
+ <nav>
+  <a href="./dashboard.html">ড্যাশবোর্ড</a>
+  <a href="./members.html">সদস্য নিবন্ধন</a>
+ </nav>
+</header>
+
+<div class="container">
+
+ <div class="card">
+  <h3>নতুন সদস্য নিবন্ধন</h3>
+
+  <form id="memberForm">
+   <div class="formgrid">
+
+    <div>
+     <label>Member ID *</label>
+     <input id="member_no" required placeholder="যেমন: SKS-0001">
+    </div>
+
+    <div>
+     <label>সদস্যের নাম *</label>
+     <input id="full_name" required placeholder="সদস্যের পূর্ণ নাম">
+    </div>
+
+    <div>
+     <label>পিতা / স্বামীর নাম</label>
+     <input id="father_name">
+    </div>
+
+    <div>
+     <label>মোবাইল নম্বর</label>
+     <input id="mobile" type="tel" placeholder="01XXXXXXXXX">
+    </div>
+
+    <div>
+     <label>NID নম্বর</label>
+     <input id="nid" placeholder="জাতীয় পরিচয়পত্র নম্বর">
+    </div>
+
+    <div>
+     <label>যোগদানের তারিখ</label>
+     <input id="join_date" type="date">
+    </div>
+
+    <div>
+     <label>নমিনির নাম</label>
+     <input id="nominee_name">
+    </div>
+
+    <div>
+     <label>নমিনির মোবাইল</label>
+     <input id="nominee_mobile" type="tel">
+    </div>
+
+    <div>
+     <label>সদস্যের অবস্থা</label>
+     <select id="status">
+      <option value="active">Active</option>
+      <option value="inactive">Inactive</option>
+     </select>
+    </div>
+
+    <div>
+     <label>ঠিকানা</label>
+     <textarea id="address"></textarea>
+    </div>
+
+   </div>
+
+   <div class="actions">
+    <button class="save" type="submit" id="saveBtn">সদস্য Save করুন</button>
+    <button class="clear" type="reset">Clear</button>
+   </div>
+
+   <div id="message"></div>
+  </form>
+ </div>
+
+ <div class="card">
+  <h3>নিবন্ধিত সদস্যদের তালিকা</h3>
+  <p class="small" id="total">লোড হচ্ছে...</p>
+  <div class="tablewrap">
+   <table>
+    <thead>
+     <tr>
+      <th>Member ID</th>
+      <th>নাম</th>
+      <th>মোবাইল</th>
+      <th>NID</th>
+      <th>যোগদানের তারিখ</th>
+      <th>অবস্থা</th>
+      <th>Action</th>
+     </tr>
+    </thead>
+    <tbody id="memberList">
+     <tr><td colspan="7">লোড হচ্ছে...</td></tr>
+    </tbody>
+   </table>
+  </div>
+ </div>
+
+</div>
+
+<script>
+let db;
+
+const $ = id => document.getElementById(id);
+
+function showMessage(message,color="red"){
+ $("message").style.color=color;
+ $("message").textContent=message;
+}
+
+function safe(value){
+ return String(value ?? "").replace(/[&<>"']/g, ch => ({
+  "&":"&amp;","<":"&lt;",">":"&gt;",
+  '"':"&quot;","'":"&#039;"
+ })[ch]);
+}
+
+async function start(){
+
+ if(!window.supabase || !window.ASTEX_CONFIG){
+  document.body.innerHTML="Supabase library অথবা config.js পাওয়া যায়নি।";
+  return;
+ }
+
+ const config=window.ASTEX_CONFIG;
+
+ if(!config.SUPABASE_URL || !config.SUPABASE_KEY){
+  document.body.innerHTML="config.js-এর URL অথবা KEY পাওয়া যায়নি।";
+  return;
+ }
+
+ db=window.supabase.createClient(
+  config.SUPABASE_URL,
+  config.SUPABASE_KEY
+ );
+
+ const {data:{session},error:sessionError}=await db.auth.getSession();
+
+ if(sessionError || !session){
+  location.href="./index.html";
+  return;
+ }
+
+ const {data:admin,error:adminError}=await db
+  .from("coop_admins")
+  .select("user_id")
+  .eq("user_id",session.user.id)
+  .eq("is_active",true)
+  .maybeSingle();
+
+ if(adminError || !admin){
+  alert("Admin access পাওয়া যায়নি।");
+  await db.auth.signOut();
+  location.href="./index.html";
+  return;
+ }
+
+ $("join_date").value=new Date().toLocaleDateString("en-CA");
+
+ await loadMembers();
+}
+
+async function loadMembers(){
+
+ $("memberList").innerHTML="<tr><td colspan='7'>লোড হচ্ছে...</td></tr>";
+
+ const {data,error}=await db
+  .from("coop_members")
+  .select("id,member_no,full_name,mobile,nid,join_date,status")
+  .order("id",{ascending:false});
+
+ if(error){
+  $("memberList").innerHTML="<tr><td colspan='7'>তথ্য লোড হয়নি: "+safe(error.message)+"</td></tr>";
+  $("total").textContent="ত্রুটি";
+  return;
+ }
+
+ $("total").textContent="মোট সদস্য: "+data.length+" জন";
+
+ if(!data.length){
+  $("memberList").innerHTML="<tr><td colspan='7'>এখনো কোনো সদস্য নিবন্ধন করা হয়নি।</td></tr>";
+  return;
+ }
+
+ $("memberList").innerHTML=data.map(m=>`
+  <tr>
+   <td>${safe(m.member_no)}</td>
+   <td>${safe(m.full_name)}</td>
+   <td>${safe(m.mobile)}</td>
+   <td>${safe(m.nid)}</td>
+   <td>${safe(m.join_date)}</td>
+   <td>${safe(m.status)}</td>
+   <td>
+    <button class="delete" onclick="deleteMember(${Number(m.id)})">
+     Delete
+    </button>
+   </td>
+  </tr>
+ `).join("");
+}
+
+$("memberForm").addEventListener("submit",async function(e){
+
+ e.preventDefault();
+
+ const memberNo=$("member_no").value.trim();
+ const fullName=$("full_name").value.trim();
+
+ if(!memberNo || !fullName){
+  showMessage("Member ID এবং সদস্যের নাম লিখুন।");
+  return;
+ }
+
+ $("saveBtn").disabled=true;
+ $("saveBtn").textContent="Saving...";
+ showMessage("তথ্য Save হচ্ছে...","green");
+
+ const record={
+  member_no:memberNo,
+  full_name:fullName,
+  father_name:$("father_name").value.trim() || null,
+  mobile:$("mobile").value.trim() || null,
+  nid:$("nid").value.trim() || null,
+  address:$("address").value.trim() || null,
+  nominee_name:$("nominee_name").value.trim() || null,
+  nominee_mobile:$("nominee_mobile").value.trim() || null,
+  join_date:$("join_date").value || null,
+  status:$("status").value
+ };
+
+ const {error}=await db
+  .from("coop_members")
+  .insert([record]);
+
+ $("saveBtn").disabled=false;
+ $("saveBtn").textContent="সদস্য Save করুন";
+
+ if(error){
+  if(error.code==="23505"){
+   showMessage("এই Member ID আগে থেকেই ব্যবহার করা হয়েছে। অন্য ID দিন।");
+  }else{
+   showMessage("Save হয়নি: "+error.message);
+  }
+  return;
+ }
+
+ showMessage("সদস্য সফলভাবে নিবন্ধিত হয়েছে!","green");
+
+ $("memberForm").reset();
+ $("join_date").value=new Date().toLocaleDateString("en-CA");
+ $("status").value="active";
+
+ await loadMembers();
+});
+
+async function deleteMember(id){
+
+ if(!confirm("আপনি কি এই সদস্যের তথ্য মুছে ফেলতে চান?")) return;
+
+ const {error}=await db
+  .from("coop_members")
+  .delete()
+  .eq("id",id);
+
+ if(error){
+  alert("Delete হয়নি: "+error.message);
+  return;
+ }
+
+ alert("সদস্যের তথ্য মুছে ফেলা হয়েছে।");
+ await loadMembers();
+}
+
+start();
+</script>
+
+</body>
+</html>
