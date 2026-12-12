@@ -1,0 +1,123 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Login | সস্তা ক্ষুদ্র সমবায় সমিতি</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;display:flex;
+ align-items:center;justify-content:center;
+ background:linear-gradient(135deg,#064e3b,#15803d);
+ font-family:Arial,sans-serif;padding:18px
+}
+.login-box{
+ background:white;width:100%;max-width:400px;
+ padding:32px;border-radius:18px;
+ box-shadow:0 15px 45px #0003;text-align:center
+}
+.logo{
+ width:75px;height:75px;border-radius:50%;
+ background:#dcfce7;margin:0 auto 15px;
+ display:flex;align-items:center;justify-content:center;
+ font-size:35px
+}
+h2{color:#166534;margin:8px 0}
+p{color:#64748b;font-size:14px}
+input{
+ width:100%;padding:14px;margin:10px 0;
+ border:1px solid #cbd5e1;border-radius:9px;
+ font-size:15px
+}
+button{
+ width:100%;padding:14px;margin-top:12px;
+ border:0;border-radius:9px;
+ background:#15803d;color:white;
+ font-size:16px;font-weight:bold;cursor:pointer
+}
+button:disabled{opacity:.6;cursor:wait}
+#message{margin-top:15px;color:#dc2626}
+</style>
+</head>
+
+<body>
+<div class="login-box">
+ <div class="logo">🏦</div>
+ <h2>সস্তা ক্ষুদ্র সমবায় সমিতি</h2>
+ <p>Admin Management System</p>
+
+ <form id="loginForm">
+  <input type="email" id="email"
+   placeholder="Admin Email" required>
+  <input type="password" id="password"
+   placeholder="Password" required>
+  <button type="submit" id="loginBtn">LOGIN</button>
+ </form>
+
+ <div id="message"></div>
+</div>
+
+<script>
+const message = document.getElementById("message");
+const button = document.getElementById("loginBtn");
+
+document.getElementById("loginForm")
+.addEventListener("submit", async function(e){
+ e.preventDefault();
+
+ try{
+  if(!window.ASTEX_CONFIG ||
+     !window.ASTEX_CONFIG.SUPABASE_URL ||
+     !window.ASTEX_CONFIG.SUPABASE_KEY){
+   throw new Error("Supabase config.js পাওয়া যায়নি।");
+  }
+
+  if(!window.supabase){
+   throw new Error("Supabase library load হয়নি।");
+  }
+
+  button.disabled = true;
+  button.textContent = "PLEASE WAIT...";
+  message.textContent = "";
+
+  const db = window.supabase.createClient(
+   window.ASTEX_CONFIG.SUPABASE_URL,
+   window.ASTEX_CONFIG.SUPABASE_KEY
+  );
+
+  const {data,error} = await db.auth.signInWithPassword({
+   email: document.getElementById("email").value.trim(),
+   password: document.getElementById("password").value
+  });
+
+  if(error) throw error;
+
+  const {data:admin,error:adminError} = await db
+   .from("coop_admins")
+   .select("user_id")
+   .eq("user_id",data.user.id)
+   .eq("is_active",true)
+   .maybeSingle();
+
+  if(adminError || !admin){
+   await db.auth.signOut();
+   throw new Error("আপনার Admin অনুমতি সক্রিয় নয়।");
+  }
+
+  window.location.href = "dashboard.html";
+
+ }catch(error){
+  message.textContent = error.message || "Login failed";
+  button.disabled = false;
+  button.textContent = "LOGIN";
+ }
+});
+</script>
+</body>
+</html>
