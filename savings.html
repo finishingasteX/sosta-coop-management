@@ -1,0 +1,299 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>সঞ্চয় জমা | সস্তা ক্ষুদ্র সমবায় সমিতি</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./config.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f2;color:#26352b;font-family:Arial,sans-serif}
+header{background:#145c39;color:white;text-align:center;padding:18px}
+nav{margin-top:12px}
+nav a{color:white;text-decoration:none;margin:0 10px}
+.container{max-width:1000px;margin:22px auto;padding:12px}
+.card{background:white;padding:22px;border-radius:12px;margin-bottom:20px;box-shadow:0 3px 14px #0001}
+h3{color:#145c39;margin-top:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+label{font-weight:bold;font-size:14px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #ccd8ce;border-radius:7px;margin-top:6px;font-size:15px}
+button{padding:12px 18px;border:0;border-radius:7px;cursor:pointer;font-weight:bold}
+.save{background:#16834c;color:white}
+.search{background:#145c39;color:white;margin-top:6px}
+#memberInfo{padding:12px;background:#eaf5ed;border-radius:8px;margin-top:12px;display:none}
+#message{margin-top:15px;font-weight:bold}
+.tablewrap{overflow-x:auto}
+table{width:100%;min-width:650px;border-collapse:collapse}
+th,td{padding:11px;border-bottom:1px solid #ddd;text-align:left}
+th{background:#eaf3ec;color:#145c39}
+.total{font-size:25px;font-weight:bold;color:#16834c}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.card{padding:15px}}
+</style>
+</head>
+<body>
+
+<header>
+<h2>সস্তা ক্ষুদ্র সমবায় সমিতি</h2>
+<div>সদস্য সঞ্চয় জমা</div>
+<nav>
+<a href="./dashboard.html">ড্যাশবোর্ড</a>
+<a href="./members.html">সদস্য</a>
+<a href="./savings.html">সঞ্চয়</a>
+</nav>
+</header>
+
+<div class="container">
+
+<div class="card">
+<h3>নতুন সঞ্চয় জমা</h3>
+
+<form id="savingForm">
+<div class="grid">
+
+<div>
+<label>Member ID *</label>
+<input id="memberNo" placeholder="যেমন SKS-0001" required>
+<button class="search" type="button" onclick="findMember()">সদস্য খুঁজুন</button>
+</div>
+
+<div>
+<label>সদস্যের নাম</label>
+<input id="memberName" readonly placeholder="সদস্য খুঁজুন">
+</div>
+
+<div>
+<label>জমার পরিমাণ *</label>
+<input id="amount" type="number" min="0.01" step="0.01" required placeholder="টাকার পরিমাণ">
+</div>
+
+<div>
+<label>জমার তারিখ *</label>
+<input id="date" type="date" required>
+</div>
+
+<div>
+<label>জমার ধরন</label>
+<select id="type">
+<option value="deposit">সঞ্চয় জমা</option>
+<option value="withdrawal">সঞ্চয় উত্তোলন</option>
+</select>
+</div>
+
+<div>
+<label>রসিদ নম্বর</label>
+<input id="receipt" placeholder="রসিদ নম্বর">
+</div>
+
+<div style="grid-column:1/-1">
+<label>বিবরণ</label>
+<textarea id="remarks" placeholder="জমার বিবরণ"></textarea>
+</div>
+
+</div>
+
+<div id="memberInfo"></div>
+<button class="save" id="saveBtn" type="submit" style="margin-top:18px">সঞ্চয় Save করুন</button>
+<div id="message"></div>
+</form>
+</div>
+
+<div class="card">
+<h3>সঞ্চয়ের হিসাব</h3>
+<div class="total" id="total">৳ 0.00</div>
+<div>মোট জমা থেকে মোট উত্তোলন বাদ দিয়ে নিট সঞ্চয়</div>
+</div>
+
+<div class="card">
+<h3>সঞ্চয় লেনদেনের তালিকা</h3>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>তারিখ</th>
+<th>Member ID</th>
+<th>সদস্যের নাম</th>
+<th>ধরন</th>
+<th>পরিমাণ</th>
+<th>রসিদ</th>
+</tr>
+</thead>
+<tbody id="list">
+<tr><td colspan="6">লোড হচ্ছে...</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+
+<script>
+let db;
+let selectedMember=null;
+
+const $=id=>document.getElementById(id);
+
+function msg(t,c="red"){
+ $("message").style.color=c;
+ $("message").textContent=t;
+}
+
+function safe(v){
+ return String(v??"").replace(/[&<>"']/g,x=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+ })[x]);
+}
+
+async function start(){
+ if(!window.supabase||!window.ASTEX_CONFIG){
+  alert("Supabase config পাওয়া যায়নি");
+  return;
+ }
+
+ db=window.supabase.createClient(
+  window.ASTEX_CONFIG.SUPABASE_URL,
+  window.ASTEX_CONFIG.SUPABASE_KEY
+ );
+
+ const {data:{session}}=await db.auth.getSession();
+ if(!session){location.href="./index.html";return;}
+
+ const {data:admin,error}=await db.from("coop_admins")
+ .select("user_id").eq("user_id",session.user.id)
+ .eq("is_active",true).maybeSingle();
+
+ if(error||!admin){
+  alert("Admin access পাওয়া যায়নি");
+  await db.auth.signOut();
+  location.href="./index.html";
+  return;
+ }
+
+ $("date").value=new Date().toLocaleDateString("en-CA");
+ await loadHistory();
+}
+
+async function findMember(){
+ const no=$("memberNo").value.trim();
+ if(!no){alert("Member ID লিখুন");return;}
+
+ $("memberInfo").style.display="none";
+ selectedMember=null;
+ $("memberName").value="";
+
+ const {data,error}=await db.from("coop_members")
+ .select("id,member_no,full_name,status")
+ .eq("member_no",no).maybeSingle();
+
+ if(error){alert("সদস্য খুঁজতে সমস্যা: "+error.message);return;}
+ if(!data){alert("এই Member ID পাওয়া যায়নি");return;}
+ if(data.status==="inactive"){alert("এই সদস্যের অবস্থা Inactive");return;}
+
+ selectedMember=data;
+ $("memberName").value=data.full_name;
+ $("memberInfo").style.display="block";
+ $("memberInfo").innerHTML=
+ "সদস্য পাওয়া গেছে: <b>"+safe(data.full_name)+"</b> | "+safe(data.member_no);
+}
+
+$("savingForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+
+ if(!selectedMember){
+  msg("আগে Member ID দিয়ে সদস্য খুঁজুন");
+  return;
+ }
+
+ const amount=Number($("amount").value);
+ if(!Number.isFinite(amount)||amount<=0){
+  msg("সঠিক টাকার পরিমাণ লিখুন");
+  return;
+ }
+
+ $("saveBtn").disabled=true;
+ $("saveBtn").textContent="Saving...";
+ msg("তথ্য Save হচ্ছে...","green");
+
+ const record={
+  member_id:selectedMember.id,
+  transaction_type:$("type").value,
+  amount:amount,
+  transaction_date:$("date").value,
+  receipt_no:$("receipt").value.trim()||null,
+  remarks:$("remarks").value.trim()||null
+ };
+
+ const {error}=await db.from("coop_savings").insert([record]);
+
+ $("saveBtn").disabled=false;
+ $("saveBtn").textContent="সঞ্চয় Save করুন";
+
+ if(error){
+  msg("Save হয়নি: "+error.message);
+  return;
+ }
+
+ msg("সঞ্চয়ের তথ্য সফলভাবে Save হয়েছে","green");
+ $("savingForm").reset();
+ $("memberName").value="";
+ $("memberInfo").style.display="none";
+ selectedMember=null;
+ $("date").value=new Date().toLocaleDateString("en-CA");
+
+ await loadHistory();
+});
+
+async function loadHistory(){
+ const {data,error}=await db.from("coop_savings")
+ .select("id,member_id,transaction_type,amount,transaction_date,receipt_no")
+ .order("transaction_date",{ascending:false})
+ .limit(500);
+
+ if(error){
+  $("list").innerHTML="<tr><td colspan='6'>"+safe(error.message)+"</td></tr>";
+  return;
+ }
+
+ const ids=[...new Set(data.map(x=>x.member_id).filter(Boolean))];
+ let members={};
+
+ if(ids.length){
+  const {data:ms,error:memberError}=await db.from("coop_members")
+  .select("id,member_no,full_name").in("id",ids);
+
+  if(memberError){
+   $("list").innerHTML="<tr><td colspan='6'>সদস্যের তথ্য পাওয়া যায়নি: "+safe(memberError.message)+"</td></tr>";
+   return;
+  }
+  (ms||[]).forEach(m=>members[m.id]=m);
+ }
+
+ let net=0;
+ data.forEach(x=>{
+  net+=x.transaction_type==="deposit"?Number(x.amount):-Number(x.amount);
+ });
+
+ $("total").textContent="৳ "+net.toLocaleString("en-BD",{minimumFractionDigits:2});
+
+ if(!data.length){
+  $("list").innerHTML="<tr><td colspan='6'>কোনো লেনদেন নেই</td></tr>";
+  return;
+ }
+
+ $("list").innerHTML=data.map(x=>{
+  const m=members[x.member_id]||{};
+  return `<tr>
+   <td>${safe(x.transaction_date)}</td>
+   <td>${safe(m.member_no)}</td>
+   <td>${safe(m.full_name)}</td>
+   <td>${x.transaction_type==="deposit"?"জমা":"উত্তোলন"}</td>
+   <td>৳ ${Number(x.amount).toLocaleString("en-BD")}</td>
+   <td>${safe(x.receipt_no)}</td>
+  </tr>`;
+ }).join("");
+}
+
+start();
+</script>
+</body>
+</html>
