@@ -1,419 +1,265 @@
-
 <!DOCTYPE html>
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>সস্তা ক্ষুদ্র সমবায় সমিতি - ঋণ ব্যবস্থাপনা</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ঋণ ব্যবস্থাপনা - সস্তা ক্ষুদ্র সমবায় সমিতি</title>
+<script src="https://jsdelivr.net"></script>
 <script src="./config.js"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f1f5f2;font-family:Arial,sans-serif;color:#26352b}
-header{background:#145c39;color:white;text-align:center;padding:18px}
-nav{margin-top:12px}
-nav a{color:white;text-decoration:none;margin:0 10px}
-.container{max-width:1150px;margin:20px auto;padding:12px}
-.card{background:white;padding:20px;border-radius:12px;margin-bottom:18px;box-shadow:0 3px 12px #0001}
-h3{color:#145c39;margin-top:0}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-.tabs button{background:#e4eee7;color:#145c39}
-.tabs button.active{background:#145c39;color:white}
-input,select,textarea{width:100%;padding:12px;border:1px solid #ccd8ce;border-radius:7px;margin-top:6px;font-size:15px}
-textarea{min-height:65px}
-label{font-weight:bold;font-size:14px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-button{padding:12px 16px;border:0;border-radius:7px;cursor:pointer;font-weight:bold}
-.save{background:#16834c;color:white;margin-top:16px}
-.panel{display:none}
+body{margin:0;background:#f1f5f2;font-family:Arial,sans-serif;color:#173b2b}
+header{background:#126b43;color:white;padding:18px 15px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header h2{margin:0;font-size:20px}
+header a{background:#ffffff22;color:white;text-decoration:none;padding:8px 14px;border-radius:6px;font-size:14px}
+main{max-width:980px;margin:20px auto;padding:15px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.tabs button{background:white;color:#173b2b;border:1px solid #cde0d2;padding:10px 15px;border-radius:8px;cursor:pointer;font-weight:bold;font-size:14px}
+.tabs button.active{background:#126b43;color:white;border-color:#126b43}
+.panel{display:none;background:white;padding:22px;border-radius:12px;border:1px solid #dce9df;box-shadow:0 3px 10px #0000000a}
 .panel.active{display:block}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.stat{background:#eaf5ed;padding:15px;border-radius:9px}
-.stat strong{display:block;color:#16834c;font-size:20px;margin-top:8px}
+.panel h3{margin-top:0;color:#126b43;border-bottom:1px solid #e6f0e8;padding-bottom:10px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:14px}
+label{display:block;font-size:13px;font-weight:bold;margin-bottom:5px;color:#345243}
+input,select,textarea{width:100%;padding:10px;border:1px solid #c3d6c8;border-radius:7px;font-size:14px}
+input:focus,select:focus{outline:none;border-color:#126b43}
+.calc-box{background:#f4faf6;border:1px solid #cde5d4;padding:12px;border-radius:8px;display:flex;justify-content:space-around;flex-wrap:wrap;gap:10px;margin-bottom:15px;font-size:14px}
+.calc-box strong{color:#126b43;font-size:16px}
+button.submit-btn{background:#126b43;color:white;border:0;padding:12px 22px;border-radius:8px;cursor:pointer;font-size:15px;font-weight:bold;width:100%}
+button.submit-btn:hover{background:#0e5535}
+#msg{padding:12px;border-radius:8px;margin-bottom:15px;font-weight:bold;text-align:center;background:white;border:1px solid #dce9df}
 .searcharea{position:relative}
-.dropdown{display:none;position:absolute;top:75px;left:0;right:0;max-height:250px;overflow:auto;background:white;border:1px solid #aaa;border-radius:7px;z-index:100;box-shadow:0 4px 12px #0002}
-.option{padding:12px;border-bottom:1px solid #eee;cursor:pointer}
-.option:hover{background:#eaf5ed}
-.info{background:#eaf5ed;padding:10px;border-radius:7px;margin-top:8px;display:none}
-.tablewrap{overflow-x:auto}
-table{width:100%;min-width:700px;border-collapse:collapse}
-th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}
-th{background:#eaf3ec;color:#145c39}
-#msg{padding:10px;font-weight:bold;overflow-wrap:anywhere}
-@media(max-width:700px){.grid,.stats{grid-template-columns:1fr 1fr}.card{padding:14px}}
-@media(max-width:450px){.grid,.stats{grid-template-columns:1fr}}
+#memberDropdown{position:absolute;top:100%;left:0;right:0;background:white;border:1px solid #126b43;border-radius:0 0 8px 8px;max-height:200px;overflow-y:auto;z-index:50;display:none;box-shadow:0 4px 12px #0000001a}
+.option{padding:10px;cursor:pointer;border-bottom:1px solid #eef4ef;font-size:14px}
+.option:hover{background:#e8f5ec}
+.info-box{background:#eef8f1;border-left:4px solid #126b43;padding:10px 14px;margin-bottom:14px;border-radius:6px;font-size:14px;display:none}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:20px}
+.sum-card{background:#f4faf6;padding:15px;border-radius:10px;text-align:center;border:1px solid #d5e8da}
+.sum-card strong{display:block;font-size:20px;color:#126b43;margin-top:5px}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+th,td{padding:10px;border:1px solid #dce9df;text-align:left}
+th{background:#126b43;color:white}
+.table-wrap{overflow-x:auto;margin-bottom:25px}
 </style>
 </head>
 <body>
 
 <header>
-<h2>সস্তা ক্ষুদ্র সমবায় সমিতি</h2>
-<div>ঋণ প্রদান ও ঋণ গ্রহণ ব্যবস্থাপনা</div>
-<nav>
-<a href="./dashboard.html">ড্যাশবোর্ড</a>
-<a href="./members.html">সদস্য</a>
-</nav>
+  <h2>💰 ঋণ ও কিস্তি ব্যবস্থাপনা</h2>
+  <a href="./dashboard.html">⬅ ড্যাশবোর্ডে ফিরুন</a>
 </header>
 
-<div class="container">
-<div class="card">
-<h3>ঋণ ব্যবস্থাপনা</h3>
-<div class="tabs">
-<button class="active" data-tab="given">ঋণ প্রদান</button>
-<button data-tab="received">ঋণ গ্রহণ</button>
-<button data-tab="collection">কিস্তি আদায়</button>
-<button data-tab="repayment">কিস্তি পরিশোধ</button>
-<button data-tab="report">ঋণ রিপোর্ট</button>
-</div>
-<div id="msg"></div>
-</div>
+<main>
+  <div id="msg">সিস্টেম লোড হচ্ছে...</div>
 
-<div id="given" class="panel active">
-<div class="card">
-<h3>সদস্যকে ঋণ প্রদান</h3>
-<form id="givenForm">
-<div class="grid">
-<div class="searcharea">
-<label>সদস্যের Member ID / নাম *</label>
-<input id="memberSearch" placeholder="এখানে ক্লিক করুন অথবা ID / নাম লিখুন" autocomplete="off" required>
-<div id="memberDropdown" class="dropdown"></div>
-<div id="memberInfo" class="info"></div>
-</div>
-<div>
-<label>ঋণের পরিমাণ *</label>
-<input id="gAmount" type="number" min="0.01" step="0.01" required>
-</div>
-<div>
-<label>বার্ষিক সুদের হার (%)</label>
-<input id="gRate" type="number" min="0" step="0.01" value="0" required>
-</div>
-<div>
-<label>মেয়াদ (মাস)</label>
-<input id="gMonths" type="number" min="1" step="1" value="12" required>
-</div>
-<div>
-<label>ঋণ প্রদানের তারিখ</label>
-<input id="gDate" type="date" required>
-</div>
-<div>
-<label>প্রথম কিস্তির তারিখ</label>
-<input id="gFirstDate" type="date">
-</div>
-<div>
-<label>ঋণের উদ্দেশ্য</label>
-<input id="gPurpose">
-</div>
-<div>
-<label>মন্তব্য</label>
-<input id="gRemarks">
-</div>
-</div>
-<div class="info" style="display:block">
-মোট সুদ: <b id="gInterest">৳ 0.00</b><br>
-মোট পরিশোধযোগ্য: <b id="gTotal">৳ 0.00</b><br>
-মাসিক কিস্তি: <b id="gInstallment">৳ 0.00</b>
-</div>
-<button class="save" type="submit">ঋণ প্রদান Save করুন</button>
-</form>
-</div>
-</div>
+  <div class="tabs">
+    <button class="active" data-tab="given">ঋণ প্রদান (সদস্য)</button>
+    <button data-tab="collection">কিস্তি আদায়</button>
+    <button data-tab="received">ঋণ গ্রহণ (সমিতি)</button>
+    <button data-tab="repayment">কিস্তি পরিশোধ</button>
+    <button data-tab="report">📊 ঋণ রিপোর্ট</button>
+  </div>
 
-<div id="received" class="panel">
-<div class="card">
-<h3>সমিতির ঋণ গ্রহণ</h3>
-<form id="receivedForm">
-<div class="grid">
-<div><label>ঋণদাতার নাম *</label><input id="lenderName" required></div>
-<div><label>মোবাইল নম্বর</label><input id="lenderMobile"></div>
-<div><label>ঋণের পরিমাণ *</label><input id="rAmount" type="number" min="0.01" step="0.01" required></div>
-<div><label>বার্ষিক সুদের হার (%)</label><input id="rRate" type="number" min="0" step="0.01" value="0" required></div>
-<div><label>মেয়াদ (মাস)</label><input id="rMonths" type="number" min="1" value="12" required></div>
-<div><label>ঋণ গ্রহণের তারিখ</label><input id="rDate" type="date" required></div>
-<div><label>প্রথম কিস্তির তারিখ</label><input id="rFirstDate" type="date"></div>
-<div><label>ঋণের উদ্দেশ্য</label><input id="rPurpose"></div>
-<div style="grid-column:1/-1"><label>মন্তব্য</label><textarea id="rRemarks"></textarea></div>
-</div>
-<div class="info" style="display:block">
-মোট সুদ: <b id="rInterest">৳ 0.00</b><br>
-মোট পরিশোধযোগ্য: <b id="rTotal">৳ 0.00</b><br>
-মাসিক কিস্তি: <b id="rInstallment">৳ 0.00</b>
-</div>
-<button class="save" type="submit">ঋণ গ্রহণ Save করুন</button>
-</form>
-</div>
-</div>
+  <!-- ১. সদস্যকে ঋণ প্রদান -->
+  <div id="given" class="panel active">
+    <h3>সদস্যকে ঋণ প্রদান</h3>
+    <form id="givenForm">
+      <div class="row">
+        <div class="searcharea">
+          <label>সদস্য খুঁজুন (নম্বর বা নাম) *</label>
+          <input type="text" id="memberSearch" placeholder="সদস্য নং বা নাম লিখুন..." autocomplete="off" required>
+          <div id="memberDropdown"></div>
+        </div>
+        <div>
+          <label>ঋণ প্রদানের তারিখ *</label>
+          <input type="date" id="gDate" required>
+        </div>
+      </div>
 
-<div id="collection" class="panel">
-<div class="card">
-<h3>সদস্যের কাছ থেকে কিস্তি আদায়</h3>
-<form id="collectionForm">
-<div class="grid">
-<div><label>সদস্যের ঋণ নির্বাচন</label><select id="memberLoanSelect" required><option value="">ঋণ নির্বাচন করুন</option></select></div>
-<div><label>আদায়ের পরিমাণ</label><input id="cAmount" type="number" min="0.01" step="0.01" required></div>
-<div><label>আদায়ের তারিখ</label><input id="cDate" type="date" required></div>
-<div><label>রসিদ নম্বর</label><input id="cReceipt"></div>
-<div style="grid-column:1/-1"><label>মন্তব্য</label><input id="cRemarks"></div>
-</div>
-<div id="memberLoanInfo" class="info"></div>
-<button class="save" type="submit">কিস্তি আদায় Save করুন</button>
-</form>
-</div>
-</div>
+      <div id="memberInfo" class="info-box"></div>
 
-<div id="repayment" class="panel">
-<div class="card">
-<h3>সমিতির ঋণ পরিশোধ</h3>
-<form id="repaymentForm">
-<div class="grid">
-<div><label>ঋণদাতার ঋণ নির্বাচন</label><select id="externalLoanSelect" required><option value="">ঋণ নির্বাচন করুন</option></select></div>
-<div><label>পরিশোধের পরিমাণ</label><input id="pAmount" type="number" min="0.01" step="0.01" required></div>
-<div><label>পরিশোধের তারিখ</label><input id="pDate" type="date" required></div>
-<div><label>রসিদ নম্বর</label><input id="pReceipt"></div>
-<div style="grid-column:1/-1"><label>মন্তব্য</label><input id="pRemarks"></div>
-</div>
-<div id="externalLoanInfo" class="info"></div>
-<button class="save" type="submit">ঋণ পরিশোধ Save করুন</button>
-</form>
-</div>
-</div>
+      <div class="row">
+        <div>
+          <label>ঋণের পরিমাণ (টাকা) *</label>
+          <input type="number" id="gAmount" min="1" step="any" required>
+        </div>
+        <div>
+          <label>বার্ষিক সুদের হার (%) *</label>
+          <input type="number" id="gRate" min="0" step="any" value="10" required>
+        </div>
+        <div>
+          <label>মেয়াদ (মাস) *</label>
+          <input type="number" id="gMonths" min="1" value="12" required>
+        </div>
+      </div>
 
-<div id="report" class="panel">
-<div class="card">
-<h3>ঋণের সারাংশ</h3>
-<div class="stats">
-<div class="stat">মোট ঋণ প্রদান<strong id="totalGiven">৳ 0</strong></div>
-<div class="stat">সদস্যের বকেয়া<strong id="dueGiven">৳ 0</strong></div>
-<div class="stat">মোট ঋণ গ্রহণ<strong id="totalReceived">৳ 0</strong></div>
-<div class="stat">সমিতির বকেয়া<strong id="dueReceived">৳ 0</strong></div>
-</div>
-</div>
-<div class="card">
-<h3>সদস্যকে দেওয়া ঋণ</h3>
-<div class="tablewrap"><table>
-<thead><tr><th>Member ID</th><th>নাম</th><th>ঋণ</th><th>পরিশোধযোগ্য</th><th>আদায়</th><th>বকেয়া</th></tr></thead>
-<tbody id="givenList"></tbody>
-</table></div>
-</div>
-<div class="card">
-<h3>সমিতির নেওয়া ঋণ</h3>
-<div class="tablewrap"><table>
-<thead><tr><th>ঋণদাতা</th><th>ঋণ</th><th>পরিশোধযোগ্য</th><th>পরিশোধ</th><th>বকেয়া</th></tr></thead>
-<tbody id="receivedList"></tbody>
-</table></div>
-</div>
-</div>
-</div>
+      <div class="calc-box">
+        <div>মোট সুদ: <strong id="gInterest">৳ 0.00</strong></div>
+        <div>মোট পরিশোধযোগ্য: <strong id="gTotal">৳ 0.00</strong></div>
+        <div>মাসিক কিস্তি: <strong id="gInstallment">৳ 0.00</strong></div>
+      </div>
 
-<script>
-let db,members=[],selectedMember=null,memberLoans=[],externalLoans=[];
-let memberPaid={},externalPaid={};
-const $=id=>document.getElementById(id);
+      <div class="row">
+        <div>
+          <label>প্রথম কিস্তির তারিখ</label>
+          <input type="date" id="gFirstDate">
+        </div>
+        <div>
+          <label>ঋণের উদ্দেশ্য</label>
+          <input type="text" id="gPurpose" placeholder="যেমন: ব্যবসা, কৃষি">
+        </div>
+        <div>
+          <label>মন্তব্য</label>
+          <input type="text" id="gRemarks">
+        </div>
+      </div>
 
-function safe(v){
- return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
-}
-function money(v){return "৳ "+Number(v||0).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});}
-function showMsg(t,color="#b83c35"){$("msg").style.color=color;$("msg").textContent=t;}
-function today(){return new Date().toLocaleDateString("en-CA");}
-function calculate(a,r,m){
- a=Number(a)||0;r=Number(r)||0;m=Number(m)||1;
- let interest=a*r/100*m/12,total=a+interest;
- return {interest,total,installment:total/m};
-}
-function updateCalc(p){
- let x=calculate($(p+"Amount").value,$(p+"Rate").value,$(p+"Months").value);
- $(p+"Interest").textContent=money(x.interest);
- $(p+"Total").textContent=money(x.total);
- $(p+"Installment").textContent=money(x.installment);
-}
-["g","r"].forEach(p=>["Amount","Rate","Months"].forEach(s=>$(p+s).addEventListener("input",()=>updateCalc(p))));
+      <button type="submit" class="submit-btn">ঋণ প্রদান Save করুন ও SMS পাঠান</button>
+    </form>
+  </div>
 
-async function start(){
- if(!window.supabase||!window.ASTEX_CONFIG){showMsg("config.js অথবা Supabase library পাওয়া যায়নি");return;}
- db=window.supabase.createClient(window.ASTEX_CONFIG.SUPABASE_URL,window.ASTEX_CONFIG.SUPABASE_KEY);
- const {data:{session},error:authError}=await db.auth.getSession();
- if(authError||!session){location.href="./index.html";return;}
- const {data:admin,error}=await db.from("coop_admins").select("user_id").eq("user_id",session.user.id).eq("is_active",true).maybeSingle();
- if(error||!admin){showMsg("Admin access পাওয়া যায়নি");return;}
- ["gDate","rDate","cDate","pDate"].forEach(id=>$(id).value=today());
- await loadMembers();
- await loadLoans();
-}
+  <!-- ২. কিস্তি আদায় -->
+  <div id="collection" class="panel">
+    <h3>সদস্য থেকে কিস্তি আদায়</h3>
+    <form id="collectionForm">
+      <div class="row">
+        <div>
+          <label>সদস্যের চলমান ঋণ নির্বাচন করুন *</label>
+          <select id="memberLoanSelect" required></select>
+        </div>
+        <div>
+          <label>আদায়ের তারিখ *</label>
+          <input type="date" id="cDate" required>
+        </div>
+      </div>
 
-async function loadMembers(){
- const {data,error}=await db.from("coop_members").select("id,member_no,full_name,status").order("member_no");
- if(error){showMsg("সদস্য লোড হয়নি: "+error.message);return;}
- members=(data||[]).filter(m=>m.status!=="inactive");
-}
+      <div id="memberLoanInfo" class="info-box"></div>
 
-function renderMemberDropdown(){
- const q=$("memberSearch").value.trim().toLowerCase();
- const box=$("memberDropdown");
- const found=members.filter(m=>!q||String(m.member_no||"").toLowerCase().includes(q)||String(m.full_name||"").toLowerCase().includes(q));
- if(!found.length){box.innerHTML='<div class="option">সদস্য পাওয়া যায়নি</div>';box.style.display="block";return;}
- box.innerHTML=found.map(m=>`
- <div class="option" data-id="${m.id}">
- <b>${safe(m.member_no)}</b> — ${safe(m.full_name)}
- </div>`).join("");
- box.querySelectorAll("[data-id]").forEach(el=>{
-  el.addEventListener("click",()=>{
-   selectedMember=members.find(m=>String(m.id)===el.dataset.id);
-   if(!selectedMember)return;
-   $("memberSearch").value=selectedMember.member_no;
-   $("memberInfo").textContent="নির্বাচিত সদস্য: "+selectedMember.full_name+" ("+selectedMember.member_no+")";
-   $("memberInfo").style.display="block";
-   box.style.display="none";
-  });
- });
- box.style.display="block";
-}
-$("memberSearch").addEventListener("focus",renderMemberDropdown);
-$("memberSearch").addEventListener("click",renderMemberDropdown);
-$("memberSearch").addEventListener("input",()=>{
- selectedMember=null;$("memberInfo").style.display="none";renderMemberDropdown();
-});
-document.addEventListener("click",e=>{
- if(!e.target.closest(".searcharea"))$("memberDropdown").style.display="none";
-});
+      <div class="row">
+        <div>
+          <label>কিস্তির পরিমাণ (টাকা) *</label>
+          <input type="number" id="cAmount" min="1" step="any" required>
+        </div>
+        <div>
+          <label>রশিদ নং</label>
+          <input type="text" id="cReceipt">
+        </div>
+        <div>
+          <label>মন্তব্য</label>
+          <input type="text" id="cRemarks">
+        </div>
+      </div>
 
-async function loadLoans(){
- const [a,b,c,d]=await Promise.all([
-  db.from("coop_member_loans").select("*").order("id",{ascending:false}),
-  db.from("coop_external_loans").select("*").order("id",{ascending:false}),
-  db.from("coop_member_loan_payments").select("loan_id,amount"),
-  db.from("coop_external_loan_payments").select("loan_id,amount")
- ]);
- if(a.error||b.error||c.error||d.error){
-  showMsg("ঋণের তথ্য লোড হয়নি: "+[a.error,b.error,c.error,d.error].filter(Boolean).map(e=>e.message).join(" | "));
-  return;
- }
- memberLoans=a.data||[];externalLoans=b.data||[];
- memberPaid={};externalPaid={};
- (c.data||[]).forEach(x=>memberPaid[x.loan_id]=(memberPaid[x.loan_id]||0)+Number(x.amount));
- (d.data||[]).forEach(x=>externalPaid[x.loan_id]=(externalPaid[x.loan_id]||0)+Number(x.amount));
- fillLoanSelects();renderReports();
-}
-function fillLoanSelects(){
- $("memberLoanSelect").innerHTML='<option value="">ঋণ নির্বাচন করুন</option>'+memberLoans.filter(x=>Number(x.total_payable)>Number(memberPaid[x.id]||0)).map(x=>{
-  let m=members.find(z=>z.id===x.member_id)||{};
-  return `<option value="${x.id}">${safe(m.member_no)} - ${safe(m.full_name)} | বকেয়া ${money(Number(x.total_payable)-Number(memberPaid[x.id]||0))}</option>`;
- }).join("");
- $("externalLoanSelect").innerHTML='<option value="">ঋণ নির্বাচন করুন</option>'+externalLoans.filter(x=>Number(x.total_payable)>Number(externalPaid[x.id]||0)).map(x=>
- `<option value="${x.id}">${safe(x.lender_name)} | বকেয়া ${money(Number(x.total_payable)-Number(externalPaid[x.id]||0))}</option>`).join("");
-}
+      <button type="submit" class="submit-btn">কিস্তি আদায় Save করুন ও SMS পাঠান</button>
+    </form>
+  </div>
 
-$("givenForm").addEventListener("submit",async e=>{
- e.preventDefault();
- if(!selectedMember||selectedMember.member_no!==$("memberSearch").value.trim()){showMsg("Dropdown থেকে সদস্য নির্বাচন করুন");return;}
- let months=Number($("gMonths").value),amount=Number($("gAmount").value),rate=Number($("gRate").value);
- if(months<1||amount<=0||rate<0){showMsg("ঋণের তথ্য সঠিকভাবে দিন");return;}
- let x=calculate(amount,rate,months);
- const {data:{session}}=await db.auth.getSession();
- const {error}=await db.from("coop_member_loans").insert([{
-  member_id:selectedMember.id,loan_amount:amount,interest_rate:rate,
-  interest_amount:x.interest,total_payable:x.total,duration_months:months,
-  installment_amount:x.installment,loan_date:$("gDate").value,
-  first_installment_date:$("gFirstDate").value||null,
-  purpose:$("gPurpose").value||null,remarks:$("gRemarks").value||null,
-  created_by:session.user.id
- }]);
- if(error){showMsg("ঋণ Save হয়নি: "+error.message);return;}
- showMsg("সদস্যকে ঋণ প্রদান সফল হয়েছে!","green");
- $("givenForm").reset();selectedMember=null;
- $("memberInfo").style.display="none";$("memberSearch").value="";
- $("gDate").value=today();updateCalc("g");await loadLoans();
-});
+  <!-- ৩. সমিতির ঋণ গ্রহণ -->
+  <div id="received" class="panel">
+    <h3>সমিতির জন্য ঋণ গ্রহণ</h3>
+    <form id="receivedForm">
+      <div class="row">
+        <div>
+          <label>ঋণদাতা ব্যক্তি বা প্রতিষ্ঠানের নাম *</label>
+          <input type="text" id="lenderName" required>
+        </div>
+        <div>
+          <label>ঋণদাতার মোবাইল</label>
+          <input type="text" id="lenderMobile">
+        </div>
+        <div>
+          <label>গ্রহণের তারিখ *</label>
+          <input type="date" id="rDate" required>
+        </div>
+      </div>
 
-$("receivedForm").addEventListener("submit",async e=>{
- e.preventDefault();
- let months=Number($("rMonths").value),amount=Number($("rAmount").value),rate=Number($("rRate").value);
- if(months<1||amount<=0||rate<0){showMsg("ঋণের তথ্য সঠিকভাবে দিন");return;}
- let x=calculate(amount,rate,months);
- const {data:{session}}=await db.auth.getSession();
- const {error}=await db.from("coop_external_loans").insert([{
-  lender_name:$("lenderName").value.trim(),lender_mobile:$("lenderMobile").value.trim()||null,
-  loan_amount:amount,interest_rate:rate,interest_amount:x.interest,total_payable:x.total,
-  duration_months:months,installment_amount:x.installment,loan_date:$("rDate").value,
-  first_installment_date:$("rFirstDate").value||null,purpose:$("rPurpose").value||null,
-  remarks:$("rRemarks").value||null,created_by:session.user.id
- }]);
- if(error){showMsg("ঋণ গ্রহণ Save হয়নি: "+error.message);return;}
- showMsg("সমিতির ঋণ গ্রহণ সফল হয়েছে!","green");
- $("receivedForm").reset();$("rDate").value=today();updateCalc("r");await loadLoans();
-});
+      <div class="row">
+        <div>
+          <label>ঋণের পরিমাণ (টাকা) *</label>
+          <input type="number" id="rAmount" min="1" step="any" required>
+        </div>
+        <div>
+          <label>বার্ষিক সুদের হার (%) *</label>
+          <input type="number" id="rRate" min="0" step="any" value="0" required>
+        </div>
+        <div>
+          <label>মেয়াদ (মাস) *</label>
+          <input type="number" id="rMonths" min="1" value="12" required>
+        </div>
+      </div>
 
-$("memberLoanSelect").addEventListener("change",()=>{
- let x=memberLoans.find(z=>z.id==$("memberLoanSelect").value);
- if(!x){$("memberLoanInfo").style.display="none";return;}
- let paid=memberPaid[x.id]||0,m=members.find(z=>z.id===x.member_id)||{};
- $("memberLoanInfo").innerHTML="সদস্য: "+safe(m.full_name)+"<br>মোট পরিশোধযোগ্য: "+money(x.total_payable)+"<br>আদায়: "+money(paid)+"<br>বকেয়া: "+money(Number(x.total_payable)-paid);
- $("memberLoanInfo").style.display="block";
- $("cAmount").max=Math.max(0,Number(x.total_payable)-paid);
-});
-$("externalLoanSelect").addEventListener("change",()=>{
- let x=externalLoans.find(z=>z.id==$("externalLoanSelect").value);
- if(!x){$("externalLoanInfo").style.display="none";return;}
- let paid=externalPaid[x.id]||0;
- $("externalLoanInfo").innerHTML="ঋণদাতা: "+safe(x.lender_name)+"<br>মোট পরিশোধযোগ্য: "+money(x.total_payable)+"<br>পরিশোধ: "+money(paid)+"<br>বকেয়া: "+money(Number(x.total_payable)-paid);
- $("externalLoanInfo").style.display="block";
- $("pAmount").max=Math.max(0,Number(x.total_payable)-paid);
-});
+      <div class="calc-box">
+        <div>মোট সুদ: <strong id="rInterest">৳ 0.00</strong></div>
+        <div>মোট পরিশোধযোগ্য: <strong id="rTotal">৳ 0.00</strong></div>
+        <div>মাসিক কিস্তি: <strong id="rInstallment">৳ 0.00</strong></div>
+      </div>
 
-$("collectionForm").addEventListener("submit",async e=>{
- e.preventDefault();
- let id=Number($("memberLoanSelect").value),loan=memberLoans.find(x=>x.id===id),amount=Number($("cAmount").value);
- if(!loan){showMsg("ঋণ নির্বাচন করুন");return;}
- let due=Number(loan.total_payable)-Number(memberPaid[id]||0);
- if(amount<=0||amount>due){showMsg("কিস্তির পরিমাণ বকেয়ার চেয়ে বেশি হতে পারবে না");return;}
- const {data:{session}}=await db.auth.getSession();
- const {error}=await db.from("coop_member_loan_payments").insert([{
-  loan_id:id,amount,payment_date:$("cDate").value,receipt_no:$("cReceipt").value||null,
-  remarks:$("cRemarks").value||null,created_by:session.user.id
- }]);
- if(error){showMsg("কিস্তি আদায় হয়নি: "+error.message);return;}
- showMsg("কিস্তি আদায় সফল হয়েছে!","green");$("collectionForm").reset();
- $("cDate").value=today();$("memberLoanInfo").style.display="none";await loadLoans();
-});
+      <div class="row">
+        <div>
+          <label>প্রথম কিস্তির তারিখ</label>
+          <input type="date" id="rFirstDate">
+        </div>
+        <div>
+          <label>উদ্দেশ্য</label>
+          <input type="text" id="rPurpose">
+        </div>
+        <div>
+          <label>মন্তব্য</label>
+          <input type="text" id="rRemarks">
+        </div>
+      </div>
 
-$("repaymentForm").addEventListener("submit",async e=>{
- e.preventDefault();
- let id=Number($("externalLoanSelect").value),loan=externalLoans.find(x=>x.id===id),amount=Number($("pAmount").value);
- if(!loan){showMsg("ঋণ নির্বাচন করুন");return;}
- let due=Number(loan.total_payable)-Number(externalPaid[id]||0);
- if(amount<=0||amount>due){showMsg("পরিশোধের পরিমাণ বকেয়ার চেয়ে বেশি হতে পারবে না");return;}
- const {data:{session}}=await db.auth.getSession();
- const {error}=await db.from("coop_external_loan_payments").insert([{
-  loan_id:id,amount,payment_date:$("pDate").value,receipt_no:$("pReceipt").value||null,
-  remarks:$("pRemarks").value||null,created_by:session.user.id
- }]);
- if(error){showMsg("ঋণ পরিশোধ হয়নি: "+error.message);return;}
- showMsg("ঋণ পরিশোধ সফল হয়েছে!","green");$("repaymentForm").reset();
- $("pDate").value=today();$("externalLoanInfo").style.display="none";await loadLoans();
-});
+      <button type="submit" class="submit-btn">ঋণ গ্রহণ Save করুন</button>
+    </form>
+  </div>
 
-function renderReports(){
- let given=memberLoans.reduce((s,x)=>s+Number(x.loan_amount),0);
- let received=externalLoans.reduce((s,x)=>s+Number(x.loan_amount),0);
- let dueG=memberLoans.reduce((s,x)=>s+Math.max(0,Number(x.total_payable)-Number(memberPaid[x.id]||0)),0);
- let dueR=externalLoans.reduce((s,x)=>s+Math.max(0,Number(x.total_payable)-Number(externalPaid[x.id]||0)),0);
- $("totalGiven").textContent=money(given);$("dueGiven").textContent=money(dueG);
- $("totalReceived").textContent=money(received);$("dueReceived").textContent=money(dueR);
- $("givenList").innerHTML=memberLoans.length?memberLoans.map(x=>{
-  let m=members.find(z=>z.id===x.member_id)||{},paid=memberPaid[x.id]||0;
-  return `<tr><td>${safe(m.member_no)}</td><td>${safe(m.full_name)}</td><td>${money(x.loan_amount)}</td><td>${money(x.total_payable)}</td><td>${money(paid)}</td><td>${money(Number(x.total_payable)-paid)}</td></tr>`;
- }).join(""):'<tr><td colspan="6">কোনো ঋণ নেই</td></tr>';
- $("receivedList").innerHTML=externalLoans.length?externalLoans.map(x=>{
-  let paid=externalPaid[x.id]||0;
-  return `<tr><td>${safe(x.lender_name)}</td><td>${money(x.loan_amount)}</td><td>${money(x.total_payable)}</td><td>${money(paid)}</td><td>${money(Number(x.total_payable)-paid)}</td></tr>`;
- }).join(""):'<tr><td colspan="5">কোনো ঋণ নেই</td></tr>';
-}
-document.querySelectorAll("[data-tab]").forEach(btn=>btn.addEventListener("click",()=>{
- document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("active"));
- document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
- btn.classList.add("active");$(btn.dataset.tab).classList.add("active");
- if(btn.dataset.tab==="report")renderReports();
-}));
-start();
-</script>
-</body>
-</html>
+  <!-- ৪. সমিতির কিস্তি পরিশোধ -->
+  <div id="repayment" class="panel">
+    <h3>সমিতির ঋণের কিস্তি পরিশোধ</h3>
+    <form id="repaymentForm">
+      <div class="row">
+        <div>
+          <label>সমিতির ঋণ নির্বাচন করুন *</label>
+          <select id="externalLoanSelect" required></select>
+        </div>
+        <div>
+          <label>পরিশোধের তারিখ *</label>
+          <input type="date" id="pDate" required>
+        </div>
+      </div>
+
+      <div id="externalLoanInfo" class="info-box"></div>
+
+      <div class="row">
+        <div>
+          <label>পরিশোধের পরিমাণ (টাকা) *</label>
+          <input type="number" id="pAmount" min="1" step="any" required>
+        </div>
+        <div>
+          <label>রশিদ / ভাউচার নং</label>
+          <input type="text" id="pReceipt">
+        </div>
+        <div>
+          <label>মন্তব্য</label>
+          <input type="text" id="pRemarks">
+        </div>
+      </div>
+
+      <button type="submit" class="submit-btn">কিস্তি পরিশোধ Save করুন</button>
+    </form>
+  </div>
+
+  <!-- ৫. ঋণ রিপোর্ট -->
+  <div id="report" class="panel">
+    <h3>ঋণের সারসংক্ষেপ রিপোর্ট</h3>
+    <div class="summary">
+      <div class="sum-card">মোট ঋণ প্রদান<strong id="totalGiven">৳ 0.00</strong></div>
+      <div class="sum-card">সদস্যের বকেয়া<strong id="dueGiven">৳ 0.00</strong></div>
+      <div class="sum-card">মোট ঋণ গ্রহণ<strong id="totalReceived">৳ 0.00</strong></div>
+      <div class="sum-card">সমিতির বকেয়া<strong id="dueReceived">৳ 0.00</strong></div>
+    </div>
+
+    <h4>সদস্যদের ঋণ তালিকা</h4>
+    <div class="table-wrap">
+      <table>
+        <thead>
