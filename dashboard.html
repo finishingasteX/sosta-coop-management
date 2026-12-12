@@ -28,9 +28,7 @@ main{max-width:950px;margin:25px auto;padding:15px}
 .stat.due strong{color:#b42318}
 .stat.ext strong{color:#1d4ed8}
 button{background:#b42318;color:white;border:0;padding:10px 18px;border-radius:7px;cursor:pointer;font-size:14px}
-button:hover{background:#911b12}
 #message{padding:20px;text-align:center;font-weight:bold}
-#error-box{background:#fef2f2;color:#991b1b;border:1px solid #f87171;padding:12px;border-radius:8px;margin-bottom:15px;display:none;font-size:14px}
 footer{text-align:center;color:#718477;padding:25px;font-size:13px}
 </style>
 </head>
@@ -43,7 +41,6 @@ footer{text-align:center;color:#718477;padding:25px;font-size:13px}
 
 <main>
   <div id="message">লোড হচ্ছে...</div>
-  <div id="error-box"></div>
 
   <div id="app" style="display:none">
     <div class="welcome">
@@ -54,7 +51,6 @@ footer{text-align:center;color:#718477;padding:25px;font-size:13px}
       <button onclick="logout()">লগআউট</button>
     </div>
 
-    <!-- ৬টি আর্থিক হিসাবের কার্ড -->
     <div class="stats">
       <div class="stat">
         <span>মোট সদস্য</span>
@@ -69,7 +65,7 @@ footer{text-align:center;color:#718477;padding:25px;font-size:13px}
         <strong id="collected">৳০</strong>
       </div>
       <div class="stat due">
-        <span>সদস্যের কাছে বকেয়া</span>
+        <span>সদস্যের কাছে বকেয়া (সুদসহ)</span>
         <strong id="member-due">৳০</strong>
       </div>
       <div class="stat ext">
@@ -77,33 +73,28 @@ footer{text-align:center;color:#718477;padding:25px;font-size:13px}
         <strong id="received">৳০</strong>
       </div>
       <div class="stat due">
-        <span>সমিতির ঋণ বকেয়া</span>
+        <span>সমিতির ঋণ বকেয়া (সুদসহ)</span>
         <strong id="samiti-due">৳০</strong>
       </div>
     </div>
 
-    <!-- নেভিগেশন মেনু -->
     <div class="grid">
       <a class="card" href="./members.html">
         <h3>👥 সদস্য ব্যবস্থাপনা</h3>
         <p>নতুন সদস্য যোগ করুন এবং সদস্য তালিকা দেখুন।</p>
       </a>
-
       <a class="card" href="./loans.html">
         <h3>💰 ঋণ ব্যবস্থাপনা</h3>
         <p>সদস্যকে ঋণ প্রদান ও সমিতির ঋণ গ্রহণ করুন।</p>
       </a>
-
       <a class="card" href="./loans.html">
         <h3>📥 কিস্তি আদায়</h3>
         <p>সদস্যদের ঋণের কিস্তি আদায়ের তথ্য দিন।</p>
       </a>
-
       <a class="card" href="./loans.html">
         <h3>📤 কিস্তি পরিশোধ</h3>
         <p>সমিতির নেওয়া ঋণের কিস্তি পরিশোধের তথ্য দিন।</p>
       </a>
-
       <a class="card" href="./loans.html">
         <h3>📊 ঋণ রিপোর্ট</h3>
         <p>ঋণ প্রদান, ঋণ গ্রহণ ও কিস্তির হিসাব দেখুন।</p>
@@ -117,16 +108,9 @@ footer{text-align:center;color:#718477;padding:25px;font-size:13px}
 <script>
 const msg = document.getElementById("message");
 const app = document.getElementById("app");
-const errorBox = document.getElementById("error-box");
 
-// টাকা ফরম্যাট করার ফাংশন
 function formatTaka(amount) {
   return "৳" + Number(amount || 0).toLocaleString("en-IN");
-}
-
-function showError(text) {
-  errorBox.style.display = "block";
-  errorBox.textContent = "ডাটাবেস সতর্কতা: " + text;
 }
 
 if (!window.ASTEX_CONFIG || !window.supabase) {
@@ -162,75 +146,36 @@ if (!window.ASTEX_CONFIG || !window.supabase) {
   }
 
   async function loadStats() {
-    try {
-      // ১. মূল টেবিলগুলো থেকে ডাটা আনা
-      const [m, g, r] = await Promise.all([
-        db.from("coop_members").select("id", { count: "exact", head: true }),
-        db.from("coop_member_loans").select("*"),
-        db.from("coop_external_loans").select("*")
-      ]);
+    const [m, g, r, mp, ep] = await Promise.all([
+      db.from("coop_members").select("id", { count: "exact", head: true }),
+      db.from("coop_member_loans").select("loan_amount, total_payable"),
+      db.from("coop_external_loans").select("loan_amount, total_payable"),
+      db.from("coop_member_loan_payments").select("amount"),
+      db.from("coop_external_loan_payments").select("amount")
+    ]);
 
-      if (m.error) showError("coop_members: " + m.error.message);
-      if (g.error) showError("coop_member_loans: " + g.error.message);
-      if (r.error) showError("coop_external_loans: " + r.error.message);
-
-      // মোট সদস্য
-      if (!m.error) {
-        document.getElementById("members").textContent = (m.count ?? 0).toLocaleString("en-IN");
-      }
-
-      // ২. সদস্যকে ঋণ প্রদান, আদায় এবং বকেয়া হিসাব
-      if (!g.error) {
-        const memberLoans = g.data || [];
-        let totalGiven = 0;
-        let totalMemberPayable = 0;
-        let totalCollected = 0;
-
-        memberLoans.forEach(loan => {
-          const principal = Number(loan.loan_amount || 0);
-          // যদি টেবিলে total_payable কলাম থাকে তবে সেটি নেবে, নাহলে সুদসহ হিসাব করবে
-          const interest = (principal * Number(loan.interest_rate || 0) * Number(loan.duration_months || 12)) / (12 * 100);
-          const payable = Number(loan.total_payable ?? (principal + interest));
-          const paid = Number(loan.paid_amount ?? loan.collected_amount ?? 0);
-
-          totalGiven += principal;
-          totalMemberPayable += payable;
-          totalCollected += paid;
-        });
-
-        const memberDue = Math.max(0, totalMemberPayable - totalCollected);
-
-        document.getElementById("given").textContent = formatTaka(totalGiven);
-        document.getElementById("collected").textContent = formatTaka(totalCollected);
-        document.getElementById("member-due").textContent = formatTaka(memberDue);
-      }
-
-      // ৩. সমিতির ঋণ গ্রহণ, পরিশোধ এবং বকেয়া হিসাব
-      if (!r.error) {
-        const extLoans = r.data || [];
-        let totalReceived = 0;
-        let totalSamitiPayable = 0;
-        let totalRepaid = 0;
-
-        extLoans.forEach(loan => {
-          const principal = Number(loan.loan_amount || 0);
-          const interest = (principal * Number(loan.interest_rate || 0) * Number(loan.duration_months || 12)) / (12 * 100);
-          const payable = Number(loan.total_payable ?? (principal + interest));
-          const paid = Number(loan.paid_amount ?? loan.repaid_amount ?? 0);
-
-          totalReceived += principal;
-          totalSamitiPayable += payable;
-          totalRepaid += paid;
-        });
-
-        const samitiDue = Math.max(0, totalSamitiPayable - totalRepaid);
-
-        document.getElementById("received").textContent = formatTaka(totalReceived);
-        document.getElementById("samiti-due").textContent = formatTaka(samitiDue);
-      }
-    } catch (err) {
-      showError(err.message);
+    if (!m.error) {
+      document.getElementById("members").textContent = (m.count ?? 0).toLocaleString("en-IN");
     }
+
+    // সদস্যদের ঋণ হিসাব
+    const totalGiven = (g.data || []).reduce((s, x) => s + Number(x.loan_amount || 0), 0);
+    const totalMemberPayable = (g.data || []).reduce((s, x) => s + Number(x.total_payable || 0), 0);
+    const totalCollected = (mp.data || []).reduce((s, x) => s + Number(x.amount || 0), 0);
+    const memberDue = Math.max(0, totalMemberPayable - totalCollected);
+
+    document.getElementById("given").textContent = formatTaka(totalGiven);
+    document.getElementById("collected").textContent = formatTaka(totalCollected);
+    document.getElementById("member-due").textContent = formatTaka(memberDue);
+
+    // সমিতির ঋণ হিসাব
+    const totalReceived = (r.data || []).reduce((s, x) => s + Number(x.loan_amount || 0), 0);
+    const totalSamitiPayable = (r.data || []).reduce((s, x) => s + Number(x.total_payable || 0), 0);
+    const totalRepaid = (ep.data || []).reduce((s, x) => s + Number(x.amount || 0), 0);
+    const samitiDue = Math.max(0, totalSamitiPayable - totalRepaid);
+
+    document.getElementById("received").textContent = formatTaka(totalReceived);
+    document.getElementById("samiti-due").textContent = formatTaka(samitiDue);
   }
 
   async function logout() {
