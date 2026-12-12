@@ -4,343 +4,374 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>সদস্য নিবন্ধন | সস্তা ক্ষুদ্র সমবায় সমিতি</title>
-
+<title>সদস্য ব্যবস্থাপনা - সস্তা ক্ষুদ্র সমবায় সমিতি</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./config.js"></script>
-
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#f1f5f2;color:#24352b;
- font-family:Arial,"Noto Sans Bengali",sans-serif;
-}
-header{
- background:#145c39;color:white;padding:18px;
- text-align:center;
-}
-header h2{margin:0 0 6px}
-nav{margin-top:12px}
-nav a{color:white;margin:0 9px;text-decoration:none}
-.container{max-width:1000px;margin:22px auto;padding:12px}
-.card{
- background:white;padding:22px;border-radius:12px;
- box-shadow:0 3px 14px #00000010;margin-bottom:20px;
-}
-h3{color:#145c39;margin-top:0}
-.formgrid{
- display:grid;grid-template-columns:repeat(2,1fr);gap:14px;
-}
-label{font-weight:bold;font-size:14px}
-input,select,textarea{
- width:100%;padding:12px;border:1px solid #ccd8ce;
- border-radius:7px;margin-top:6px;font-size:15px;
-}
+body{margin:0;background:#f1f5f9;font-family:Arial,sans-serif;color:#172554}
+header{background:linear-gradient(120deg,#064e3b,#0f766e);color:white;padding:22px}
+header h2{margin:0 0 7px}
+header a{color:white;margin-right:15px}
+main{max-width:1100px;margin:22px auto;padding:0 14px}
+.card{background:white;border-radius:14px;padding:20px;margin-bottom:20px;box-shadow:0 4px 18px #0000000b}
+h3{margin-top:0;color:#065f46}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:13px}
+label{font-weight:bold;font-size:14px;display:block;margin-bottom:6px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;background:white}
 textarea{min-height:75px}
-button{
- border:0;padding:12px 20px;border-radius:7px;
- cursor:pointer;font-weight:bold;font-size:15px;
-}
-.save{background:#16834c;color:white}
-.clear{background:#e5ece7;color:#24352b}
-.delete{background:#c0392b;color:white;padding:7px 10px}
-.actions{display:flex;gap:10px;margin-top:18px}
-#message{margin-top:15px;font-weight:bold}
-table{width:100%;border-collapse:collapse;min-width:750px}
-th,td{padding:11px;border-bottom:1px solid #e5e9e6;text-align:left}
-th{background:#eaf3ec;color:#145c39}
-.tablewrap{overflow-x:auto}
-.small{color:#68776d;font-size:13px}
-@media(max-width:600px){
- .formgrid{grid-template-columns:1fr}
- .card{padding:15px}
-}
+button{border:0;border-radius:8px;padding:11px 17px;background:#047857;color:white;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}
+.danger{background:#dc2626}
+.secondary{background:#334155}
+.small{font-size:12px;color:#64748b}
+.photo{width:85px;height:85px;object-fit:cover;border-radius:10px;border:1px solid #ddd;background:#eee}
+.member{border:1px solid #e2e8f0;border-radius:12px;padding:15px;margin:12px 0}
+.memberhead{display:flex;gap:15px;align-items:center;flex-wrap:wrap}
+.photos{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
+.photos div{font-size:12px;color:#475569}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#message{padding:12px;border-radius:8px;margin:12px 0;display:none}
+.success{background:#dcfce7;color:#166534}
+.error{background:#fee2e2;color:#991b1b}
+hr{border:0;border-top:1px solid #e2e8f0;margin:15px 0}
 </style>
 </head>
-
 <body>
-
 <header>
- <h2>সস্তা ক্ষুদ্র সমবায় সমিতি</h2>
- <div>সদস্য নিবন্ধন ব্যবস্থাপনা</div>
- <nav>
-  <a href="./dashboard.html">ড্যাশবোর্ড</a>
-  <a href="./members.html">সদস্য নিবন্ধন</a>
- </nav>
+<h2>সস্তা ক্ষুদ্র সমবায় সমিতি</h2>
+<div>সদস্য ব্যবস্থাপনা</div>
+<p>
+<a href="dashboard.html">ড্যাশবোর্ড</a>
+<a href="loans.html">ঋণ ব্যবস্থাপনা</a>
+<a href="#" id="logout">লগআউট</a>
+</p>
 </header>
 
-<div class="container">
+<main>
+<div id="message"></div>
 
- <div class="card">
-  <h3>নতুন সদস্য নিবন্ধন</h3>
-
-  <form id="memberForm">
-   <div class="formgrid">
-
-    <div>
-     <label>Member ID *</label>
-     <input id="member_no" required placeholder="যেমন: SKS-0001">
-    </div>
-
-    <div>
-     <label>সদস্যের নাম *</label>
-     <input id="full_name" required placeholder="সদস্যের পূর্ণ নাম">
-    </div>
-
-    <div>
-     <label>পিতা / স্বামীর নাম</label>
-     <input id="father_name">
-    </div>
-
-    <div>
-     <label>মোবাইল নম্বর</label>
-     <input id="mobile" type="tel" placeholder="01XXXXXXXXX">
-    </div>
-
-    <div>
-     <label>NID নম্বর</label>
-     <input id="nid" placeholder="জাতীয় পরিচয়পত্র নম্বর">
-    </div>
-
-    <div>
-     <label>যোগদানের তারিখ</label>
-     <input id="join_date" type="date">
-    </div>
-
-    <div>
-     <label>নমিনির নাম</label>
-     <input id="nominee_name">
-    </div>
-
-    <div>
-     <label>নমিনির মোবাইল</label>
-     <input id="nominee_mobile" type="tel">
-    </div>
-
-    <div>
-     <label>সদস্যের অবস্থা</label>
-     <select id="status">
-      <option value="active">Active</option>
-      <option value="inactive">Inactive</option>
-     </select>
-    </div>
-
-    <div>
-     <label>ঠিকানা</label>
-     <textarea id="address"></textarea>
-    </div>
-
-   </div>
-
-   <div class="actions">
-    <button class="save" type="submit" id="saveBtn">সদস্য Save করুন</button>
-    <button class="clear" type="reset">Clear</button>
-   </div>
-
-   <div id="message"></div>
-  </form>
- </div>
-
- <div class="card">
-  <h3>নিবন্ধিত সদস্যদের তালিকা</h3>
-  <p class="small" id="total">লোড হচ্ছে...</p>
-  <div class="tablewrap">
-   <table>
-    <thead>
-     <tr>
-      <th>Member ID</th>
-      <th>নাম</th>
-      <th>মোবাইল</th>
-      <th>NID</th>
-      <th>যোগদানের তারিখ</th>
-      <th>অবস্থা</th>
-      <th>Action</th>
-     </tr>
-    </thead>
-    <tbody id="memberList">
-     <tr><td colspan="7">লোড হচ্ছে...</td></tr>
-    </tbody>
-   </table>
-  </div>
- </div>
-
+<section class="card">
+<h3>➕ নতুন সদস্য যোগ করুন</h3>
+<form id="memberForm">
+<div class="grid">
+<div>
+<label>সদস্য নম্বর *</label>
+<input name="member_no" required placeholder="যেমন: M-001">
+</div>
+<div>
+<label>সদস্যের পূর্ণ নাম *</label>
+<input name="full_name" required>
+</div>
+<div>
+<label>পিতার নাম</label>
+<input name="father_name">
+</div>
+<div>
+<label>মোবাইল নম্বর</label>
+<input name="mobile">
+</div>
+<div>
+<label>NID নম্বর</label>
+<input name="nid">
+</div>
+<div>
+<label>যোগদানের তারিখ</label>
+<input name="join_date" type="date" id="join_date">
+</div>
+<div>
+<label>নমিনির নাম</label>
+<input name="nominee_name">
+</div>
+<div>
+<label>নমিনির মোবাইল</label>
+<input name="nominee_mobile">
+</div>
+<div>
+<label>অবস্থা</label>
+<select name="status">
+<option value="active">সক্রিয়</option>
+<option value="inactive">নিষ্ক্রিয়</option>
+</select>
+</div>
+<div>
+<label>ঠিকানা</label>
+<textarea name="address"></textarea>
+</div>
 </div>
 
+<hr>
+<h3>📷 সদস্যের ছবি ও NID</h3>
+<p class="small">ছবি JPG, PNG অথবা WEBP হতে হবে। প্রতিটি ছবি সর্বোচ্চ ৫ MB।</p>
+
+<div class="grid">
+<div>
+<label>সদস্যের ছবি</label>
+<input type="file" name="member_photo" accept="image/jpeg,image/png,image/webp">
+</div>
+<div>
+<label>NID-এর সামনের ছবি</label>
+<input type="file" name="nid_front" accept="image/jpeg,image/png,image/webp">
+</div>
+<div>
+<label>NID-এর পেছনের ছবি</label>
+<input type="file" name="nid_back" accept="image/jpeg,image/png,image/webp">
+</div>
+</div>
+
+<br>
+<button type="submit" id="saveBtn">সদস্য সংরক্ষণ করুন</button>
+</form>
+</section>
+
+<section class="card">
+<h3>👥 সদস্য তালিকা</h3>
+<input id="search" placeholder="সদস্য নম্বর, নাম বা মোবাইল দিয়ে খুঁজুন...">
+<div id="memberList">সদস্য তালিকা লোড হচ্ছে...</div>
+</section>
+</main>
+
 <script>
-let db;
+(async function(){
+const message=document.getElementById("message");
+const form=document.getElementById("memberForm");
+const list=document.getElementById("memberList");
+const saveBtn=document.getElementById("saveBtn");
+const BUCKET="coop-member-documents";
+let db, members=[];
 
-const $ = id => document.getElementById(id);
-
-function showMessage(message,color="red"){
- $("message").style.color=color;
- $("message").textContent=message;
+function showMessage(msg,type="success"){
+ message.textContent=msg;
+ message.className=type;
+ message.style.display="block";
+ window.scrollTo({top:0,behavior:"smooth"});
 }
-
-function safe(value){
- return String(value ?? "").replace(/[&<>"']/g, ch => ({
-  "&":"&amp;","<":"&lt;",">":"&gt;",
-  '"':"&quot;","'":"&#039;"
- })[ch]);
+function esc(v){
+ return String(v??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
 }
-
-async function start(){
-
- if(!window.supabase || !window.ASTEX_CONFIG){
-  document.body.innerHTML="Supabase library অথবা config.js পাওয়া যায়নি।";
-  return;
+function fileExt(file){
+ const ext=(file.name.split(".").pop()||"jpg").toLowerCase();
+ return ["jpg","jpeg","png","webp"].includes(ext)?ext:"jpg";
+}
+function validFile(file){
+ if(!file)return true;
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
+  showMessage("শুধু JPG, PNG অথবা WEBP ছবি দেওয়া যাবে।","error");
+  return false;
  }
-
- const config=window.ASTEX_CONFIG;
-
- if(!config.SUPABASE_URL || !config.SUPABASE_KEY){
-  document.body.innerHTML="config.js-এর URL অথবা KEY পাওয়া যায়নি।";
-  return;
+ if(file.size>5*1024*1024){
+  showMessage("প্রতিটি ছবির সাইজ ৫ MB-এর কম হতে হবে।","error");
+  return false;
  }
-
+ return true;
+}
+async function uploadPhoto(memberNo,file,kind){
+ if(!file)return null;
+ const safeNo=memberNo.replace(/[^a-zA-Z0-9_-]/g,"_");
+ const path=safeNo+"/"+Date.now()+"-"+kind+"."+fileExt(file);
+ const {error}=await db.storage.from(BUCKET).upload(path,file,{
+  contentType:file.type,
+  upsert:false
+ });
+ if(error)throw error;
+ return path;
+}
+async function signed(path){
+ if(!path)return "";
+ const {data,error}=await db.storage.from(BUCKET).createSignedUrl(path,3600);
+ if(error){console.error(error);return "";}
+ return data?.signedUrl||"";
+}
+async function checkAdmin(){
+ if(!window.supabase||!window.ASTEX_CONFIG?.SUPABASE_URL||
+ !window.ASTEX_CONFIG?.SUPABASE_KEY){
+  throw new Error("Supabase library অথবা config.js পাওয়া যায়নি।");
+ }
  db=window.supabase.createClient(
-  config.SUPABASE_URL,
-  config.SUPABASE_KEY
+  window.ASTEX_CONFIG.SUPABASE_URL,
+  window.ASTEX_CONFIG.SUPABASE_KEY
  );
-
- const {data:{session},error:sessionError}=await db.auth.getSession();
-
- if(sessionError || !session){
-  location.href="./index.html";
-  return;
+ const {data:{session},error}=await db.auth.getSession();
+ if(error)throw error;
+ if(!session){
+  location.href="index.html";
+  return false;
  }
-
  const {data:admin,error:adminError}=await db
   .from("coop_admins")
-  .select("user_id")
+  .select("user_id,is_active")
   .eq("user_id",session.user.id)
   .eq("is_active",true)
   .maybeSingle();
-
- if(adminError || !admin){
-  alert("Admin access পাওয়া যায়নি।");
-  await db.auth.signOut();
-  location.href="./index.html";
-  return;
+ if(adminError)throw adminError;
+ if(!admin){
+  throw new Error("আপনার Admin অনুমতি নেই।");
  }
-
- $("join_date").value=new Date().toLocaleDateString("en-CA");
-
- await loadMembers();
+ return true;
 }
-
 async function loadMembers(){
-
- $("memberList").innerHTML="<tr><td colspan='7'>লোড হচ্ছে...</td></tr>";
-
- const {data,error}=await db
-  .from("coop_members")
-  .select("id,member_no,full_name,mobile,nid,join_date,status")
-  .order("id",{ascending:false});
-
- if(error){
-  $("memberList").innerHTML="<tr><td colspan='7'>তথ্য লোড হয়নি: "+safe(error.message)+"</td></tr>";
-  $("total").textContent="ত্রুটি";
-  return;
- }
-
- $("total").textContent="মোট সদস্য: "+data.length+" জন";
-
- if(!data.length){
-  $("memberList").innerHTML="<tr><td colspan='7'>এখনো কোনো সদস্য নিবন্ধন করা হয়নি।</td></tr>";
-  return;
- }
-
- $("memberList").innerHTML=data.map(m=>`
-  <tr>
-   <td>${safe(m.member_no)}</td>
-   <td>${safe(m.full_name)}</td>
-   <td>${safe(m.mobile)}</td>
-   <td>${safe(m.nid)}</td>
-   <td>${safe(m.join_date)}</td>
-   <td>${safe(m.status)}</td>
-   <td>
-    <button class="delete" onclick="deleteMember(${Number(m.id)})">
-     Delete
-    </button>
-   </td>
-  </tr>
- `).join("");
+ list.textContent="সদস্য তালিকা লোড হচ্ছে...";
+ const {data,error}=await db.from("coop_members")
+  .select("*").order("id",{ascending:false}).limit(500);
+ if(error)throw error;
+ members=data||[];
+ await renderMembers();
 }
-
-$("memberForm").addEventListener("submit",async function(e){
-
- e.preventDefault();
-
- const memberNo=$("member_no").value.trim();
- const fullName=$("full_name").value.trim();
-
- if(!memberNo || !fullName){
-  showMessage("Member ID এবং সদস্যের নাম লিখুন।");
+async function renderMembers(){
+ const q=document.getElementById("search").value.toLowerCase().trim();
+ const filtered=members.filter(m=>
+  [m.member_no,m.full_name,m.mobile,m.nid]
+  .some(v=>String(v||"").toLowerCase().includes(q))
+ );
+ if(!filtered.length){
+  list.innerHTML="<p>কোনো সদস্য পাওয়া যায়নি।</p>";
   return;
  }
-
- $("saveBtn").disabled=true;
- $("saveBtn").textContent="Saving...";
- showMessage("তথ্য Save হচ্ছে...","green");
-
- const record={
-  member_no:memberNo,
-  full_name:fullName,
-  father_name:$("father_name").value.trim() || null,
-  mobile:$("mobile").value.trim() || null,
-  nid:$("nid").value.trim() || null,
-  address:$("address").value.trim() || null,
-  nominee_name:$("nominee_name").value.trim() || null,
-  nominee_mobile:$("nominee_mobile").value.trim() || null,
-  join_date:$("join_date").value || null,
-  status:$("status").value
- };
-
- const {error}=await db
-  .from("coop_members")
-  .insert([record]);
-
- $("saveBtn").disabled=false;
- $("saveBtn").textContent="সদস্য Save করুন";
-
- if(error){
-  if(error.code==="23505"){
-   showMessage("এই Member ID আগে থেকেই ব্যবহার করা হয়েছে। অন্য ID দিন।");
-  }else{
-   showMessage("Save হয়নি: "+error.message);
+ list.innerHTML="";
+ for(const m of filtered){
+  const [photo,front,back]=await Promise.all([
+   signed(m.member_photo_path),
+   signed(m.nid_front_path),
+   signed(m.nid_back_path)
+  ]);
+  const el=document.createElement("div");
+  el.className="member";
+  el.innerHTML=`
+   <div class="memberhead">
+    ${photo?`<img class="photo" src="${esc(photo)}" alt="সদস্যের ছবি">`:
+    `<div class="photo"></div>`}
+    <div>
+     <b>${esc(m.full_name)}</b><br>
+     সদস্য নম্বর: ${esc(m.member_no)}<br>
+     মোবাইল: ${esc(m.mobile||"-")}<br>
+     অবস্থা: ${esc(m.status||"-")}
+    </div>
+   </div>
+   <div class="photos">
+    <div>সদস্যের ছবি<br>${photo?`<a href="${esc(photo)}" target="_blank">ছবি দেখুন</a>`:"ছবি নেই"}</div>
+    <div>NID সামনের ছবি<br>${front?`<a href="${esc(front)}" target="_blank">ছবি দেখুন</a>`:"ছবি নেই"}</div>
+    <div>NID পেছনের ছবি<br>${back?`<a href="${esc(back)}" target="_blank">ছবি দেখুন</a>`:"ছবি নেই"}</div>
+   </div>
+   <hr>
+   <b>ছবি যোগ / পরিবর্তন</b>
+   <div class="grid">
+    <div><label>সদস্যের ছবি</label><input type="file" id="p-${m.id}" accept="image/jpeg,image/png,image/webp"></div>
+    <div><label>NID সামনে</label><input type="file" id="f-${m.id}" accept="image/jpeg,image/png,image/webp"></div>
+    <div><label>NID পেছনে</label><input type="file" id="b-${m.id}" accept="image/jpeg,image/png,image/webp"></div>
+   </div>
+   <div class="actions">
+    <button class="updatePhoto">ছবি আপডেট করুন</button>
+    <button class="danger deleteMember">সদস্য মুছুন</button>
+   </div>`;
+  el.querySelector(".updatePhoto").onclick=()=>updateMemberPhotos(m);
+  el.querySelector(".deleteMember").onclick=()=>deleteMember(m);
+  list.appendChild(el);
+ }
+}
+async function updateMemberPhotos(m){
+ const p=document.getElementById("p-"+m.id).files[0];
+ const f=document.getElementById("f-"+m.id).files[0];
+ const b=document.getElementById("b-"+m.id).files[0];
+ if(!p&&!f&&!b){showMessage("পরিবর্তনের জন্য অন্তত একটি ছবি নির্বাচন করুন।","error");return;}
+ if(![p,f,b].every(validFile))return;
+ try{
+  const paths={};
+  if(p)paths.member_photo_path=await uploadPhoto(m.member_no,p,"member");
+  if(f)paths.nid_front_path=await uploadPhoto(m.member_no,f,"nid-front");
+  if(b)paths.nid_back_path=await uploadPhoto(m.member_no,b,"nid-back");
+  const {error}=await db.from("coop_members").update(paths).eq("id",m.id);
+  if(error)throw error;
+  showMessage("সদস্যের ছবি আপডেট হয়েছে।");
+  await loadMembers();
+ }catch(e){
+  showMessage("ছবি আপডেট হয়নি: "+e.message,"error");
+ }
+}
+async function deleteMember(m){
+ if(!confirm(m.full_name+" সদস্যকে মুছে ফেলতে চান?"))return;
+ try{
+  const paths=[m.member_photo_path,m.nid_front_path,m.nid_back_path].filter(Boolean);
+  if(paths.length){
+   const {error:storageError}=await db.storage.from(BUCKET).remove(paths);
+   if(storageError)console.warn(storageError);
   }
-  return;
+  const {error}=await db.from("coop_members").delete().eq("id",m.id);
+  if(error)throw error;
+  showMessage("সদস্য মুছে ফেলা হয়েছে।");
+  await loadMembers();
+ }catch(e){
+  showMessage("মুছতে সমস্যা: "+e.message,"error");
  }
-
- showMessage("সদস্য সফলভাবে নিবন্ধিত হয়েছে!","green");
-
- $("memberForm").reset();
- $("join_date").value=new Date().toLocaleDateString("en-CA");
- $("status").value="active";
-
- await loadMembers();
-});
-
-async function deleteMember(id){
-
- if(!confirm("আপনি কি এই সদস্যের তথ্য মুছে ফেলতে চান?")) return;
-
- const {error}=await db
-  .from("coop_members")
-  .delete()
-  .eq("id",id);
-
- if(error){
-  alert("Delete হয়নি: "+error.message);
-  return;
- }
-
- alert("সদস্যের তথ্য মুছে ফেলা হয়েছে।");
- await loadMembers();
 }
-
-start();
+form.addEventListener("submit",async e=>{
+ e.preventDefault();
+ const fd=new FormData(form);
+ const memberNo=String(fd.get("member_no")||"").trim();
+ const fullName=String(fd.get("full_name")||"").trim();
+ const p=fd.get("member_photo");
+ const f=fd.get("nid_front");
+ const b=fd.get("nid_back");
+ if(!memberNo||!fullName){showMessage("সদস্য নম্বর ও নাম লিখুন।","error");return;}
+ if(![p,f,b].every(validFile))return;
+ saveBtn.disabled=true;
+ saveBtn.textContent="সংরক্ষণ হচ্ছে...";
+ try{
+  const record={
+   member_no:memberNo,
+   full_name:fullName,
+   father_name:fd.get("father_name")||null,
+   mobile:fd.get("mobile")||null,
+   nid:fd.get("nid")||null,
+   address:fd.get("address")||null,
+   nominee_name:fd.get("nominee_name")||null,
+   nominee_mobile:fd.get("nominee_mobile")||null,
+   join_date:fd.get("join_date")||null,
+   status:fd.get("status")||"active"
+  };
+  const {data,error}=await db.from("coop_members")
+   .insert(record).select("id,member_no").single();
+  if(error){
+   if(error.code==="23505")throw new Error("এই সদস্য নম্বর আগে থেকেই আছে। অন্য নম্বর দিন।");
+   throw error;
+  }
+  const paths={};
+  if(p)paths.member_photo_path=await uploadPhoto(memberNo,p,"member");
+  if(f)paths.nid_front_path=await uploadPhoto(memberNo,f,"nid-front");
+  if(b)paths.nid_back_path=await uploadPhoto(memberNo,b,"nid-back");
+  if(Object.keys(paths).length){
+   const {error:updateError}=await db.from("coop_members")
+    .update(paths).eq("id",data.id);
+   if(updateError)throw updateError;
+  }
+  form.reset();
+  document.getElementById("join_date").value=new Date().toISOString().slice(0,10);
+  showMessage("সদস্য সফলভাবে সংরক্ষণ হয়েছে।");
+  await loadMembers();
+ }catch(err){
+  showMessage("সমস্যা হয়েছে: "+err.message,"error");
+  try{await loadMembers();}catch(e){}
+ }finally{
+  saveBtn.disabled=false;
+  saveBtn.textContent="সদস্য সংরক্ষণ করুন";
+ }
+});
+document.getElementById("search").addEventListener("input",renderMembers);
+document.getElementById("logout").onclick=async e=>{
+ e.preventDefault();
+ await db.auth.signOut();
+ location.href="index.html";
+};
+try{
+ document.getElementById("join_date").value=new Date().toISOString().slice(0,10);
+ const ok=await checkAdmin();
+ if(ok)await loadMembers();
+}catch(e){
+ showMessage("সিস্টেম চালু হয়নি: "+e.message,"error");
+ list.textContent="লোড করা যায়নি।";
+}
+})();
 </script>
-
 </body>
 </html>
