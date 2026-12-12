@@ -3,11 +3,11 @@
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Admin Dashboard | সস্তা ক্ষুদ্র সমবায় সমিতি</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>সস্তা ক্ষুদ্র সমবায় সমিতি - Dashboard</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js"></script>
+<script src="./config.js"></script>
 
 <style>
 *{box-sizing:border-box}
@@ -16,53 +16,44 @@ body{
  font-family:Arial,sans-serif;color:#1f2937
 }
 header{
- background:#065f46;color:white;padding:20px;
- display:flex;justify-content:space-between;
- align-items:center;flex-wrap:wrap;gap:12px
+ background:#065f46;color:white;
+ padding:20px;display:flex;
+ justify-content:space-between;
+ align-items:center;gap:10px;flex-wrap:wrap
 }
-header h2{margin:0;font-size:21px}
-header p{margin:5px 0 0;font-size:13px}
+header h2{margin:0;font-size:20px}
 button{
- border:0;border-radius:8px;padding:11px 17px;
- cursor:pointer;font-weight:bold
+ border:0;padding:11px 17px;
+ border-radius:8px;cursor:pointer;font-weight:bold
 }
 .logout{background:#fee2e2;color:#991b1b}
-.container{max-width:1100px;margin:auto;padding:22px}
-.welcome{
- background:white;padding:20px;border-radius:12px;
- margin-bottom:20px;box-shadow:0 2px 8px #0000000d
+.container{max-width:1100px;margin:auto;padding:20px}
+.welcome,.section,.card{
+ background:white;border-radius:12px;
+ padding:20px;margin-bottom:17px;
+ box-shadow:0 2px 8px #0000000c
 }
-.welcome h3{margin:0 0 8px;color:#166534}
+.welcome h3,.section h3{color:#166534;margin-top:0}
 .grid{
  display:grid;grid-template-columns:repeat(3,1fr);
- gap:16px
+ gap:15px
 }
-.card{
- background:white;padding:23px;border-radius:13px;
- box-shadow:0 2px 10px #0000000c;
- border-left:5px solid #16a34a
-}
-.card .label{color:#64748b;font-size:14px}
-.card .number{
+.card{border-left:5px solid #16a34a}
+.label{color:#64748b;font-size:14px}
+.number{
  font-size:30px;font-weight:bold;
  color:#166534;margin-top:12px
 }
-.section{
- background:white;padding:22px;border-radius:12px;
- margin-top:22px
-}
-.section h3{margin-top:0;color:#166534}
 .notice{
- background:#ecfdf5;padding:13px;
- border-radius:8px;color:#166534;font-size:14px
+ background:#dcfce7;color:#166534;
+ padding:14px;border-radius:8px
 }
-#status{margin-top:12px;color:#dc2626}
-footer{text-align:center;padding:25px;color:#64748b;font-size:13px}
-@media(max-width:700px){
+#error{color:#dc2626;white-space:pre-wrap}
+footer{text-align:center;color:#64748b;padding:25px}
+@media(max-width:650px){
  .grid{grid-template-columns:repeat(2,1fr)}
- header{align-items:flex-start}
 }
-@media(max-width:420px){
+@media(max-width:400px){
  .grid{grid-template-columns:1fr}
 }
 </style>
@@ -73,116 +64,124 @@ footer{text-align:center;padding:25px;color:#64748b;font-size:13px}
 <header>
  <div>
   <h2>সস্তা ক্ষুদ্র সমবায় সমিতি</h2>
-  <p>Admin Management Dashboard</p>
+  <div>Admin Dashboard</div>
  </div>
- <button class="logout" id="logoutBtn">LOGOUT</button>
+ <button class="logout" id="logout">LOGOUT</button>
 </header>
 
 <div class="container">
 
  <div class="welcome">
   <h3>স্বাগতম, Administrator</h3>
-  <p>আপনার সমিতির ব্যবস্থাপনা ড্যাশবোর্ড।</p>
   <div id="today"></div>
  </div>
 
  <div class="grid">
-
   <div class="card">
-   <div class="label">মোট সদস্য রেকর্ড</div>
+   <div class="label">মোট সদস্য</div>
    <div class="number" id="members">...</div>
   </div>
 
   <div class="card">
-   <div class="label">মোট সঞ্চয় এন্ট্রি</div>
+   <div class="label">সঞ্চয় এন্ট্রি</div>
    <div class="number" id="savings">...</div>
   </div>
 
   <div class="card">
-   <div class="label">মোট ঋণ রেকর্ড</div>
+   <div class="label">ঋণ রেকর্ড</div>
    <div class="number" id="loans">...</div>
   </div>
 
   <div class="card">
-   <div class="label">মোট কিস্তি জমা এন্ট্রি</div>
+   <div class="label">কিস্তি জমা এন্ট্রি</div>
    <div class="number" id="payments">...</div>
   </div>
 
   <div class="card">
-   <div class="label">নগদ লেনদেন এন্ট্রি</div>
+   <div class="label">নগদ লেনদেন</div>
    <div class="number" id="cash">...</div>
   </div>
-
  </div>
 
  <div class="section">
-  <h3>সিস্টেমের অবস্থা</h3>
-  <div class="notice" id="connection">
-   Supabase Database সংযোগ পরীক্ষা হচ্ছে...
-  </div>
-  <div id="status"></div>
+  <h3>Database Status</h3>
+  <div class="notice" id="status">পরীক্ষা চলছে...</div>
+  <p id="error"></p>
  </div>
 
  <div class="section">
-  <h3>পরবর্তী কাজ</h3>
-  <p>পরবর্তী ধাপে সদস্য নিবন্ধন, সঞ্চয় জমা, ঋণ বিতরণ, কিস্তি আদায় ও হিসাবের পেজ তৈরি করা হবে।</p>
+  <h3>সমিতির ব্যবস্থাপনা</h3>
+  <p>সদস্য নিবন্ধন, সঞ্চয় জমা, ঋণ বিতরণ, কিস্তি আদায় এবং নগদ হিসাবের পেজ পরবর্তী ধাপে যুক্ত হবে।</p>
  </div>
 
 </div>
 
-<footer>
- © 2026 সস্তা ক্ষুদ্র সমবায় সমিতি
-</footer>
+<footer>© 2026 সস্তা ক্ষুদ্র সমবায় সমিতি</footer>
 
 <script>
-let db;
+let db = null;
 
-const tables = [
- ["members","coop_members"],
- ["savings","coop_savings"],
- ["loans","coop_loans"],
- ["payments","coop_loan_payments"],
- ["cash","coop_cash_entries"]
-];
+const statusBox = document.getElementById("status");
+const errorBox = document.getElementById("error");
 
-async function startDashboard(){
+function showError(message){
+ statusBox.textContent = "সমস্যা হয়েছে";
+ errorBox.textContent = message;
+}
+
+async function start(){
+
  try{
-  if(!window.supabase || !window.ASTEX_CONFIG){
-   throw new Error("Supabase config.js পাওয়া যায়নি।");
+
+  // 1. Supabase library পরীক্ষা
+  if(!window.supabase){
+   throw new Error("Supabase Library লোড হয়নি। Internet বা CDN পরীক্ষা করুন।");
   }
 
-  db=window.supabase.createClient(
-   window.ASTEX_CONFIG.SUPABASE_URL,
-   window.ASTEX_CONFIG.SUPABASE_KEY
-  );
+  // 2. Config পরীক্ষা
+  if(!window.ASTEX_CONFIG){
+   throw new Error("config.js লোড হয়নি। GitHub Repository-এর root-এ config.js আছে কি না দেখুন।");
+  }
 
+  const url = window.ASTEX_CONFIG.SUPABASE_URL;
+  const key = window.ASTEX_CONFIG.SUPABASE_KEY;
+
+  if(!url || !key){
+   throw new Error("Supabase URL অথবা Publishable Key খালি আছে।");
+  }
+
+  // 3. Database connection
+  db = window.supabase.createClient(url,key);
+
+  // 4. Login পরীক্ষা
   const {data:sessionData,error:sessionError} =
    await db.auth.getSession();
 
   if(sessionError) throw sessionError;
 
-  const session=sessionData.session;
-
-  if(!session){
-   window.location.replace("index.html");
+  if(!sessionData.session){
+   window.location.replace("./index.html");
    return;
   }
 
-  const {data:admin,error:adminError}=await db
+  const user = sessionData.session.user;
+
+  // 5. Admin permission পরীক্ষা
+  const {data:admin,error:adminError} = await db
    .from("coop_admins")
    .select("user_id")
-   .eq("user_id",session.user.id)
+   .eq("user_id",user.id)
    .eq("is_active",true)
    .maybeSingle();
 
-  if(adminError || !admin){
+  if(adminError) throw adminError;
+
+  if(!admin){
    await db.auth.signOut();
-   window.location.replace("index.html");
-   return;
+   throw new Error("এই User-এর Admin অনুমতি নেই।");
   }
 
-  document.getElementById("connection").textContent =
-   "Database সংযোগ সফল। Admin Access সক্রিয়।";
+  statusBox.textContent = "Database Connected | Admin Access Active";
 
   document.getElementById("today").textContent =
    "তারিখ: "+new Date().toLocaleDateString("bn-BD");
@@ -190,17 +189,25 @@ async function startDashboard(){
   await loadCounts();
 
  }catch(error){
-  document.getElementById("connection").textContent =
-   "Database সংযোগে সমস্যা হয়েছে।";
-  document.getElementById("status").textContent =
-   error.message || "Unknown Error";
+  showError(error.message || "Unknown error");
  }
 }
 
 async function loadCounts(){
+
+ const tables = [
+  ["members","coop_members"],
+  ["savings","coop_savings"],
+  ["loans","coop_loans"],
+  ["payments","coop_loan_payments"],
+  ["cash","coop_cash_entries"]
+ ];
+
  for(const [id,table] of tables){
+
   try{
-   const {count,error}=await db
+
+   const {count,error} = await db
     .from(table)
     .select("*",{count:"exact",head:true});
 
@@ -210,25 +217,30 @@ async function loadCounts(){
     Number(count || 0).toLocaleString("bn-BD");
 
   }catch(error){
-   document.getElementById(id).textContent="!";
-   document.getElementById("status").textContent =
-    "টেবিল "+table+" লোড করা যায়নি: "+error.message;
+
+   document.getElementById(id).textContent = "!";
+   errorBox.textContent =
+    table+" লোড করা যায়নি: "+error.message;
   }
  }
 }
 
-document.getElementById("logoutBtn")
+document.getElementById("logout")
 .addEventListener("click",async()=>{
+
  if(!db) return;
- const {error}=await db.auth.signOut();
+
+ const {error} = await db.auth.signOut();
+
  if(error){
   alert(error.message);
   return;
  }
- window.location.replace("index.html");
+
+ window.location.replace("./index.html");
 });
 
-startDashboard();
+start();
 </script>
 
 </body>
