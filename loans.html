@@ -1,0 +1,641 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>সমবায় ঋণ ব্যবস্থাপনা</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./config.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f2;font-family:Arial,sans-serif;color:#26352b}
+header{background:#145c39;color:white;text-align:center;padding:18px}
+nav{margin-top:12px}
+nav a{color:white;text-decoration:none;margin:0 8px}
+.container{max-width:1150px;margin:20px auto;padding:12px}
+.card{background:white;padding:20px;border-radius:12px;margin-bottom:18px;box-shadow:0 3px 12px #0001}
+h3{color:#145c39;margin-top:0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tabs button{background:#e4eee7;color:#145c39}
+.tabs button.active{background:#145c39;color:white}
+input,select,textarea{width:100%;padding:12px;border:1px solid #ccd8ce;border-radius:7px;margin-top:6px;font-size:15px}
+textarea{min-height:65px}
+label{font-weight:bold;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+button{padding:12px 16px;border:0;border-radius:7px;cursor:pointer;font-weight:bold}
+.save{background:#16834c;color:white;margin-top:16px}
+.blue{background:#2469a8;color:white}
+.red{background:#b83c35;color:white}
+.panel{display:none}
+.panel.active{display:block}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{background:#eaf5ed;padding:15px;border-radius:9px}
+.stat strong{display:block;color:#16834c;font-size:21px;margin-top:8px}
+.searcharea{position:relative}
+.dropdown{display:none;position:absolute;top:75px;left:0;right:0;max-height:220px;overflow:auto;background:white;border:1px solid #ccc;z-index:10;box-shadow:0 4px 12px #0002}
+.option{padding:12px;border-bottom:1px solid #eee;cursor:pointer}
+.option:hover{background:#eaf5ed}
+.info{background:#eaf5ed;padding:10px;border-radius:7px;margin-top:8px;display:none}
+.tablewrap{overflow-x:auto}
+table{width:100%;min-width:760px;border-collapse:collapse}
+th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}
+th{background:#eaf3ec;color:#145c39}
+#msg{padding:10px;font-weight:bold}
+small{color:#64756a}
+@media(max-width:700px){
+ .grid,.stats{grid-template-columns:1fr 1fr}
+ .card{padding:14px}
+}
+@media(max-width:450px){
+ .grid,.stats{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header>
+<h2>সস্তা ক্ষুদ্র সমবায় সমিতি</h2>
+<div>ঋণ প্রদান ও ঋণ গ্রহণ ব্যবস্থাপনা</div>
+<nav>
+<a href="./dashboard.html">ড্যাশবোর্ড</a>
+<a href="./members.html">সদস্য</a>
+<a href="./savings.html">সঞ্চয়</a>
+</nav>
+</header>
+
+<div class="container">
+
+<div class="card">
+<h3>ঋণ ব্যবস্থাপনা</h3>
+<div class="tabs">
+<button class="active" data-tab="given">ঋণ প্রদান</button>
+<button data-tab="received">ঋণ গ্রহণ</button>
+<button data-tab="collection">কিস্তি আদায়</button>
+<button data-tab="repayment">কিস্তি পরিশোধ</button>
+<button data-tab="report">ঋণ রিপোর্ট</button>
+</div>
+<div id="msg"></div>
+</div>
+
+<!-- MEMBER LOAN -->
+<div id="given" class="panel active">
+<div class="card">
+<h3>সদস্যকে ঋণ প্রদান</h3>
+<form id="givenForm">
+<div class="grid">
+<div class="searcharea">
+<label>সদস্যের Member ID / নাম *</label>
+<input id="memberSearch" placeholder="ID অথবা নাম লিখুন" autocomplete="off" required>
+<div id="memberDropdown" class="dropdown"></div>
+<div id="memberInfo" class="info"></div>
+</div>
+<div>
+<label>ঋণের পরিমাণ *</label>
+<input id="gAmount" type="number" min="0.01" step="0.01" required>
+</div>
+<div>
+<label>বার্ষিক সুদের হার (%) *</label>
+<input id="gRate" type="number" min="0" step="0.01" value="0" required>
+</div>
+<div>
+<label>মেয়াদ (মাস) *</label>
+<input id="gMonths" type="number" min="1" step="1" value="12" required>
+</div>
+<div>
+<label>ঋণ প্রদানের তারিখ *</label>
+<input id="gDate" type="date" required>
+</div>
+<div>
+<label>প্রথম কিস্তির তারিখ</label>
+<input id="gFirstDate" type="date">
+</div>
+<div>
+<label>ঋণের উদ্দেশ্য</label>
+<input id="gPurpose" placeholder="ঋণের উদ্দেশ্য">
+</div>
+<div>
+<label>মন্তব্য</label>
+<input id="gRemarks" placeholder="মন্তব্য">
+</div>
+</div>
+<div class="info" style="display:block;margin-top:15px">
+<b>হিসাবের নিয়ম:</b> সরল বার্ষিক সুদ (Simple Interest) ধরে মোট সুদ ও মাসিক কিস্তি হিসাব হবে।
+<div>মোট সুদ: <b id="gInterest">৳ 0.00</b></div>
+<div>মোট পরিশোধযোগ্য: <b id="gTotal">৳ 0.00</b></div>
+<div>মাসিক কিস্তি: <b id="gInstallment">৳ 0.00</b></div>
+</div>
+<button class="save" type="submit">ঋণ প্রদান Save করুন</button>
+</form>
+</div>
+</div>
+
+<!-- EXTERNAL LOAN -->
+<div id="received" class="panel">
+<div class="card">
+<h3>সমিতির ঋণ গ্রহণ</h3>
+<form id="receivedForm">
+<div class="grid">
+<div>
+<label>ঋণদাতা ব্যক্তি / প্রতিষ্ঠানের নাম *</label>
+<input id="lenderName" required>
+</div>
+<div>
+<label>মোবাইল নম্বর</label>
+<input id="lenderMobile">
+</div>
+<div>
+<label>ঋণের পরিমাণ *</label>
+<input id="rAmount" type="number" min="0.01" step="0.01" required>
+</div>
+<div>
+<label>বার্ষিক সুদের হার (%) *</label>
+<input id="rRate" type="number" min="0" step="0.01" value="0" required>
+</div>
+<div>
+<label>মেয়াদ (মাস) *</label>
+<input id="rMonths" type="number" min="1" value="12" required>
+</div>
+<div>
+<label>ঋণ গ্রহণের তারিখ *</label>
+<input id="rDate" type="date" required>
+</div>
+<div>
+<label>প্রথম কিস্তির তারিখ</label>
+<input id="rFirstDate" type="date">
+</div>
+<div>
+<label>ঋণের উদ্দেশ্য</label>
+<input id="rPurpose">
+</div>
+<div style="grid-column:1/-1">
+<label>মন্তব্য</label>
+<textarea id="rRemarks"></textarea>
+</div>
+</div>
+<div class="info" style="display:block;margin-top:15px">
+<div>মোট সুদ: <b id="rInterest">৳ 0.00</b></div>
+<div>মোট পরিশোধযোগ্য: <b id="rTotal">৳ 0.00</b></div>
+<div>মাসিক কিস্তি: <b id="rInstallment">৳ 0.00</b></div>
+</div>
+<button class="save" type="submit">ঋণ গ্রহণ Save করুন</button>
+</form>
+</div>
+</div>
+
+<!-- COLLECTION -->
+<div id="collection" class="panel">
+<div class="card">
+<h3>সদস্যের কাছ থেকে কিস্তি আদায়</h3>
+<form id="collectionForm">
+<div class="grid">
+<div>
+<label>সদস্যের ঋণ নির্বাচন *</label>
+<select id="memberLoanSelect" required>
+<option value="">ঋণ নির্বাচন করুন</option>
+</select>
+</div>
+<div>
+<label>আদায়ের পরিমাণ *</label>
+<input id="cAmount" type="number" min="0.01" step="0.01" required>
+</div>
+<div>
+<label>আদায়ের তারিখ *</label>
+<input id="cDate" type="date" required>
+</div>
+<div>
+<label>রসিদ নম্বর</label>
+<input id="cReceipt">
+</div>
+<div style="grid-column:1/-1">
+<label>মন্তব্য</label>
+<input id="cRemarks">
+</div>
+</div>
+<div id="memberLoanInfo" class="info"></div>
+<button class="save" type="submit">কিস্তি আদায় Save করুন</button>
+</form>
+</div>
+</div>
+
+<!-- REPAYMENT -->
+<div id="repayment" class="panel">
+<div class="card">
+<h3>সমিতির ঋণ পরিশোধ</h3>
+<form id="repaymentForm">
+<div class="grid">
+<div>
+<label>ঋণদাতার ঋণ নির্বাচন *</label>
+<select id="externalLoanSelect" required>
+<option value="">ঋণ নির্বাচন করুন</option>
+</select>
+</div>
+<div>
+<label>পরিশোধের পরিমাণ *</label>
+<input id="pAmount" type="number" min="0.01" step="0.01" required>
+</div>
+<div>
+<label>পরিশোধের তারিখ *</label>
+<input id="pDate" type="date" required>
+</div>
+<div>
+<label>রসিদ নম্বর</label>
+<input id="pReceipt">
+</div>
+<div style="grid-column:1/-1">
+<label>মন্তব্য</label>
+<input id="pRemarks">
+</div>
+</div>
+<div id="externalLoanInfo" class="info"></div>
+<button class="save" type="submit">ঋণ পরিশোধ Save করুন</button>
+</form>
+</div>
+</div>
+
+<!-- REPORT -->
+<div id="report" class="panel">
+<div class="card">
+<h3>ঋণের সারাংশ</h3>
+<div class="stats">
+<div class="stat">মোট ঋণ প্রদান<strong id="totalGiven">৳ 0</strong></div>
+<div class="stat">সদস্যের বকেয়া<strong id="dueGiven">৳ 0</strong></div>
+<div class="stat">মোট ঋণ গ্রহণ<strong id="totalReceived">৳ 0</strong></div>
+<div class="stat">সমিতির বকেয়া<strong id="dueReceived">৳ 0</strong></div>
+</div>
+</div>
+
+<div class="card">
+<h3>সদস্যকে দেওয়া ঋণ</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Member ID</th><th>নাম</th><th>ঋণের পরিমাণ</th><th>মোট পরিশোধযোগ্য</th><th>আদায়</th><th>বকেয়া</th><th>অবস্থা</th></tr></thead>
+<tbody id="givenList"><tr><td colspan="7">লোড হচ্ছে...</td></tr></tbody>
+</table>
+</div>
+</div>
+
+<div class="card">
+<h3>সমিতির নেওয়া ঋণ</h3>
+<div class="tablewrap">
+<table>
+<thead><tr><th>ঋণদাতা</th><th>ঋণের পরিমাণ</th><th>মোট পরিশোধযোগ্য</th><th>পরিশোধ</th><th>বকেয়া</th><th>অবস্থা</th></tr></thead>
+<tbody id="receivedList"><tr><td colspan="6">লোড হচ্ছে...</td></tr></tbody>
+</table>
+</div>
+</div>
+</div>
+
+</div>
+
+<script>
+let db, members=[], selectedMember=null;
+let memberLoans=[], externalLoans=[];
+let memberPaid={}, externalPaid={};
+
+const $=id=>document.getElementById(id);
+
+function safe(v){
+ return String(v??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+ })[c]);
+}
+function money(v){
+ return "৳ "+Number(v||0).toLocaleString("en-BD",{minimumFractionDigits:2});
+}
+function msg(t,color="#b83c35"){
+ $("msg").style.color=color;
+ $("msg").textContent=t;
+}
+function today(){
+ return new Date().toLocaleDateString("en-CA");
+}
+function calculate(amount,rate,months){
+ amount=Number(amount)||0;
+ rate=Number(rate)||0;
+ months=Number(months)||1;
+ let interest=amount*rate/100*months/12;
+ let total=amount+interest;
+ return {interest,total,installment:total/months};
+}
+
+function updateCalc(prefix){
+ const amount=$(prefix+"Amount").value;
+ const rate=$(prefix+"Rate").value;
+ const months=$(prefix+"Months").value;
+ const x=calculate(amount,rate,months);
+ $(prefix+"Interest").textContent=money(x.interest);
+ $(prefix+"Total").textContent=money(x.total);
+ $(prefix+"Installment").textContent=money(x.installment);
+}
+
+["g","r"].forEach(p=>{
+ ["Amount","Rate","Months"].forEach(s=>{
+  $(p+s).addEventListener("input",()=>updateCalc(p));
+ });
+});
+
+async function start(){
+ if(!window.supabase||!window.ASTEX_CONFIG){
+  msg("config.js অথবা Supabase library পাওয়া যায়নি");
+  return;
+ }
+ db=window.supabase.createClient(
+  window.ASTEX_CONFIG.SUPABASE_URL,
+  window.ASTEX_CONFIG.SUPABASE_KEY
+ );
+
+ const {data:{session},error:authError}=await db.auth.getSession();
+ if(authError||!session){
+  location.href="./index.html";
+  return;
+ }
+
+ const {data:admin,error}=await db.from("coop_admins")
+ .select("user_id").eq("user_id",session.user.id)
+ .eq("is_active",true).maybeSingle();
+
+ if(error||!admin){
+  alert("Admin access পাওয়া যায়নি");
+  location.href="./index.html";
+  return;
+ }
+
+ $("gDate").value=today();
+ $("rDate").value=today();
+ $("cDate").value=today();
+ $("pDate").value=today();
+
+ await loadMembers();
+ await loadLoans();
+}
+
+async function loadMembers(){
+ const {data,error}=await db.from("coop_members")
+ .select("id,member_no,full_name,status").order("member_no");
+ if(error){msg("সদস্য লোড হয়নি: "+error.message);return;}
+ members=data||[];
+}
+
+$("memberSearch").addEventListener("input",()=>{
+ selectedMember=null;
+ $("memberInfo").style.display="none";
+ const q=$("memberSearch").value.trim().toLowerCase();
+ const box=$("memberDropdown");
+ if(!q){box.style.display="none";return;}
+
+ const found=members.filter(m=>
+  String(m.member_no).toLowerCase().includes(q)||
+  String(m.full_name).toLowerCase().includes(q)
+ );
+
+ if(!found.length){
+  box.innerHTML='<div class="option">সদস্য পাওয়া যায়নি</div>';
+ }else{
+  box.innerHTML=found.map((m,i)=>`
+   <div class="option" data-i="${i}">
+    <b>${safe(m.member_no)}</b> — ${safe(m.full_name)}
+   </div>`).join("");
+
+  box.querySelectorAll("[data-i]").forEach(el=>{
+   el.addEventListener("click",()=>{
+    selectedMember=found[Number(el.dataset.i)];
+    $("memberSearch").value=selectedMember.member_no;
+    $("memberInfo").textContent="নির্বাচিত: "+selectedMember.full_name;
+    $("memberInfo").style.display="block";
+    box.style.display="none";
+   });
+  });
+ }
+ box.style.display="block";
+});
+
+document.addEventListener("click",e=>{
+ if(!e.target.closest(".searcharea"))$("memberDropdown").style.display="none";
+});
+
+async function loadLoans(){
+ const [a,b,c,d]=await Promise.all([
+  db.from("coop_member_loans").select("*").order("id",{ascending:false}),
+  db.from("coop_external_loans").select("*").order("id",{ascending:false}),
+  db.from("coop_member_loan_payments").select("loan_id,amount"),
+  db.from("coop_external_loan_payments").select("loan_id,amount")
+ ]);
+
+ if(a.error||b.error||c.error||d.error){
+  msg("ঋণের তথ্য লোড হয়নি: "+[a.error,b.error,c.error,d.error].filter(Boolean).map(e=>e.message).join(" | "));
+  return;
+ }
+
+ memberLoans=a.data||[];
+ externalLoans=b.data||[];
+ memberPaid={}; externalPaid={};
+
+ (c.data||[]).forEach(x=>{
+  memberPaid[x.loan_id]=(memberPaid[x.loan_id]||0)+Number(x.amount);
+ });
+ (d.data||[]).forEach(x=>{
+  externalPaid[x.loan_id]=(externalPaid[x.loan_id]||0)+Number(x.amount);
+ });
+
+ fillLoanSelects();
+ renderReports();
+}
+
+function fillLoanSelects(){
+ $("memberLoanSelect").innerHTML='<option value="">ঋণ নির্বাচন করুন</option>'+
+ memberLoans.filter(x=>x.status==="active").map(x=>{
+  const m=members.find(z=>z.id===x.member_id)||{};
+  return `<option value="${x.id}">${safe(m.member_no)} - ${safe(m.full_name)} | বকেয়া ${money(Number(x.total_payable)-Number(memberPaid[x.id]||0))}</option>`;
+ }).join("");
+
+ $("externalLoanSelect").innerHTML='<option value="">ঋণ নির্বাচন করুন</option>'+
+ externalLoans.filter(x=>x.status==="active").map(x=>
+  `<option value="${x.id}">${safe(x.lender_name)} | বকেয়া ${money(Number(x.total_payable)-Number(externalPaid[x.id]||0))}</option>`
+ ).join("");
+}
+
+$("givenForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ if(!selectedMember||selectedMember.member_no!==$("memberSearch").value.trim()){
+  msg("Dropdown থেকে সদস্য নির্বাচন করুন");return;
+ }
+
+ const x=calculate($("gAmount").value,$("gRate").value,$("gMonths").value);
+ if(Number($("gMonths").value)<1){msg("মেয়াদ সঠিক নয়");return;}
+
+ const {data:{session}}=await db.auth.getSession();
+ const record={
+  member_id:selectedMember.id,
+  loan_amount:Number($("gAmount").value),
+  interest_rate:Number($("gRate").value),
+  interest_amount:x.interest,
+  total_payable:x.total,
+  duration_months:Number($("gMonths").value),
+  installment_amount:x.installment,
+  loan_date:$("gDate").value,
+  first_installment_date:$("gFirstDate").value||null,
+  purpose:$("gPurpose").value||null,
+  remarks:$("gRemarks").value||null,
+  created_by:session.user.id
+ };
+
+ const {error}=await db.from("coop_member_loans").insert([record]);
+ if(error){msg("ঋণ Save হয়নি: "+error.message);return;}
+ msg("সদস্যকে ঋণ প্রদান সফল হয়েছে!","green");
+ $("givenForm").reset();
+ $("memberInfo").style.display="none";
+ $("memberSearch").value="";
+ selectedMember=null;
+ $("gDate").value=today();
+ updateCalc("g");
+ await loadLoans();
+});
+
+$("receivedForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const x=calculate($("rAmount").value,$("rRate").value,$("rMonths").value);
+ if(Number($("rMonths").value)<1){msg("মেয়াদ সঠিক নয়");return;}
+
+ const {data:{session}}=await db.auth.getSession();
+ const record={
+  lender_name:$("lenderName").value.trim(),
+  lender_mobile:$("lenderMobile").value.trim()||null,
+  loan_amount:Number($("rAmount").value),
+  interest_rate:Number($("rRate").value),
+  interest_amount:x.interest,
+  total_payable:x.total,
+  duration_months:Number($("rMonths").value),
+  installment_amount:x.installment,
+  loan_date:$("rDate").value,
+  first_installment_date:$("rFirstDate").value||null,
+  purpose:$("rPurpose").value||null,
+  remarks:$("rRemarks").value||null,
+  created_by:session.user.id
+ };
+
+ const {error}=await db.from("coop_external_loans").insert([record]);
+ if(error){msg("ঋণ গ্রহণ Save হয়নি: "+error.message);return;}
+ msg("সমিতির ঋণ গ্রহণ সফল হয়েছে!","green");
+ $("receivedForm").reset();
+ $("rDate").value=today();
+ updateCalc("r");
+ await loadLoans();
+});
+
+$("memberLoanSelect").addEventListener("change",()=>{
+ const x=memberLoans.find(z=>z.id===$("memberLoanSelect").value);
+ if(!x){$("memberLoanInfo").style.display="none";return;}
+ const paid=memberPaid[x.id]||0;
+ const m=members.find(z=>z.id===x.member_id)||{};
+ $("memberLoanInfo").innerHTML=
+  "সদস্য: "+safe(m.full_name)+"<br>মোট পরিশোধযোগ্য: "+money(x.total_payable)+
+  "<br>আদায় হয়েছে: "+money(paid)+
+  "<br>বকেয়া: "+money(Number(x.total_payable)-paid);
+ $("memberLoanInfo").style.display="block";
+ $("cAmount").max=Math.max(0,Number(x.total_payable)-paid);
+});
+
+$("externalLoanSelect").addEventListener("change",()=>{
+ const x=externalLoans.find(z=>z.id===$("externalLoanSelect").value);
+ if(!x){$("externalLoanInfo").style.display="none";return;}
+ const paid=externalPaid[x.id]||0;
+ $("externalLoanInfo").innerHTML=
+  "ঋণদাতা: "+safe(x.lender_name)+"<br>মোট পরিশোধযোগ্য: "+money(x.total_payable)+
+  "<br>পরিশোধ হয়েছে: "+money(paid)+
+  "<br>বকেয়া: "+money(Number(x.total_payable)-paid);
+ $("externalLoanInfo").style.display="block";
+ $("pAmount").max=Math.max(0,Number(x.total_payable)-paid);
+});
+
+$("collectionForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const id=Number($("memberLoanSelect").value);
+ const loan=memberLoans.find(x=>x.id===id);
+ if(!loan){msg("ঋণ নির্বাচন করুন");return;}
+ const amount=Number($("cAmount").value);
+ const due=Number(loan.total_payable)-Number(memberPaid[id]||0);
+ if(amount<=0||amount>due){msg("কিস্তির পরিমাণ বকেয়ার চেয়ে বেশি হতে পারবে না");return;}
+
+ const {data:{session}}=await db.auth.getSession();
+ const {error}=await db.from("coop_member_loan_payments").insert([{
+  loan_id:id,amount,payment_date:$("cDate").value,
+  receipt_no:$("cReceipt").value||null,
+  remarks:$("cRemarks").value||null,
+  created_by:session.user.id
+ }]);
+ if(error){msg("কিস্তি আদায় হয়নি: "+error.message);return;}
+ msg("কিস্তি আদায় সফল হয়েছে!","green");
+ $("collectionForm").reset();
+ $("cDate").value=today();
+ $("memberLoanInfo").style.display="none";
+ await loadLoans();
+});
+
+$("repaymentForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const id=Number($("externalLoanSelect").value);
+ const loan=externalLoans.find(x=>x.id===id);
+ if(!loan){msg("ঋণ নির্বাচন করুন");return;}
+ const amount=Number($("pAmount").value);
+ const due=Number(loan.total_payable)-Number(externalPaid[id]||0);
+ if(amount<=0||amount>due){msg("পরিশোধের পরিমাণ বকেয়ার চেয়ে বেশি হতে পারবে না");return;}
+
+ const {data:{session}}=await db.auth.getSession();
+ const {error}=await db.from("coop_external_loan_payments").insert([{
+  loan_id:id,amount,payment_date:$("pDate").value,
+  receipt_no:$("pReceipt").value||null,
+  remarks:$("pRemarks").value||null,
+  created_by:session.user.id
+ }]);
+ if(error){msg("ঋণ পরিশোধ হয়নি: "+error.message);return;}
+ msg("ঋণ পরিশোধ সফল হয়েছে!","green");
+ $("repaymentForm").reset();
+ $("pDate").value=today();
+ $("externalLoanInfo").style.display="none";
+ await loadLoans();
+});
+
+function renderReports(){
+ const given=memberLoans.reduce((s,x)=>s+Number(x.loan_amount),0);
+ const received=externalLoans.reduce((s,x)=>s+Number(x.loan_amount),0);
+ const dueG=memberLoans.reduce((s,x)=>s+Math.max(0,Number(x.total_payable)-Number(memberPaid[x.id]||0)),0);
+ const dueR=externalLoans.reduce((s,x)=>s+Math.max(0,Number(x.total_payable)-Number(externalPaid[x.id]||0)),0);
+
+ $("totalGiven").textContent=money(given);
+ $("dueGiven").textContent=money(dueG);
+ $("totalReceived").textContent=money(received);
+ $("dueReceived").textContent=money(dueR);
+
+ $("givenList").innerHTML=memberLoans.length?memberLoans.map(x=>{
+  const m=members.find(z=>z.id===x.member_id)||{};
+  const paid=memberPaid[x.id]||0;
+  return `<tr><td>${safe(m.member_no)}</td><td>${safe(m.full_name)}</td>
+  <td>${money(x.loan_amount)}</td><td>${money(x.total_payable)}</td>
+  <td>${money(paid)}</td><td>${money(Number(x.total_payable)-paid)}</td>
+  <td>${safe(x.status)}</td></tr>`;
+ }).join(""):'<tr><td colspan="7">কোনো ঋণ নেই</td></tr>';
+
+ $("receivedList").innerHTML=externalLoans.length?externalLoans.map(x=>{
+  const paid=externalPaid[x.id]||0;
+  return `<tr><td>${safe(x.lender_name)}</td>
+  <td>${money(x.loan_amount)}</td><td>${money(x.total_payable)}</td>
+  <td>${money(paid)}</td><td>${money(Number(x.total_payable)-paid)}</td>
+  <td>${safe(x.status)}</td></tr>`;
+ }).join(""):'<tr><td colspan="6">কোনো ঋণ নেই</td></tr>';
+}
+
+document.querySelectorAll("[data-tab]").forEach(btn=>{
+ btn.addEventListener("click",()=>{
+  document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("active"));
+  document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+  btn.classList.add("active");
+  $(btn.dataset.tab).classList.add("active");
+  if(btn.dataset.tab==="report")renderReports();
+ });
+});
+
+start();
+</script>
+</body>
+</html>
