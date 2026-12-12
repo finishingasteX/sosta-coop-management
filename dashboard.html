@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>সস্তা ক্ষুদ্র সমবায় সমিতি | Dashboard</title>
+<title>সস্তা ক্ষুদ্র সমবায় সমিতি - Smart Dashboard</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./config.js"></script>
@@ -12,78 +12,136 @@
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;background:#f1f5f2;
- font-family:Arial,sans-serif;color:#173b2b
+ margin:0;background:#f3f6fc;
+ font-family:Arial,sans-serif;color:#24324b;
 }
 header{
- background:linear-gradient(120deg,#075c38,#168653);
- color:white;text-align:center;padding:25px 12px
+ background:linear-gradient(120deg,#064e3b,#087f8c,#2563eb);
+ color:white;padding:27px 20px;
+ border-radius:0 0 25px 25px;
+ box-shadow:0 7px 25px #164e6340;
 }
-header h2{margin:0 0 8px;font-size:23px}
-header p{margin:0;font-size:14px}
-main{max-width:1100px;margin:auto;padding:18px}
-#message{
- background:white;padding:20px;margin:15px 0;
- border-radius:12px;text-align:center;
- line-height:1.7;overflow-wrap:anywhere
-}
-.error{color:#b42318}
-.welcome{
- background:white;border-radius:14px;padding:20px;
+.top{
+ max-width:1150px;margin:auto;
  display:flex;justify-content:space-between;
- align-items:center;gap:12px;flex-wrap:wrap;
- margin:15px 0 22px;
- box-shadow:0 3px 12px #0000000a
+ align-items:center;gap:15px;flex-wrap:wrap;
 }
-.welcome h3{margin:0 0 7px}
-.welcome p{margin:0;color:#68796e;font-size:14px}
+.brand h2{margin:0 0 8px;font-size:24px}
+.brand p{margin:0;color:#d9f5ef;font-size:14px}
+.admin{
+ background:#ffffff25;padding:10px 16px;
+ border:1px solid #ffffff55;border-radius:30px;
+ font-size:13px;
+}
+main{max-width:1150px;margin:25px auto;padding:15px}
+.welcome{
+ background:linear-gradient(110deg,#ffffff,#e8f5ff);
+ border:1px solid #dce9fa;border-radius:18px;
+ padding:23px;display:flex;justify-content:space-between;
+ align-items:center;gap:15px;flex-wrap:wrap;
+ margin-bottom:28px;
+ box-shadow:0 5px 20px #1e40af0b;
+}
+.welcome h2{margin:0 0 8px;color:#164e63;font-size:22px}
+.welcome p{margin:0;color:#64748b;font-size:14px}
 button{
- border:0;border-radius:8px;padding:11px 18px;
- color:white;background:#b42318;
- cursor:pointer;font-size:14px
+ cursor:pointer;border:0;border-radius:10px;
+ padding:12px 19px;font-size:14px;
+ color:white;background:#dc3545;
 }
 button:disabled{opacity:.6}
-h3.heading{font-size:19px;margin:25px 0 14px}
+.heading{
+ display:flex;align-items:center;gap:9px;
+ font-size:20px;margin:27px 0 16px;color:#263b60;
+}
 .stats{
  display:grid;
- grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
- gap:14px
+ grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+ gap:16px;
 }
 .stat{
- background:white;border:1px solid #dce9df;
- border-radius:13px;padding:22px 15px;
- text-align:center;box-shadow:0 3px 10px #00000008;
- min-width:0
+ position:relative;overflow:hidden;
+ background:white;border-radius:17px;
+ padding:21px;border:1px solid #e8edf5;
+ box-shadow:0 5px 18px #3341550d;
+ transition:.25s;
 }
-.stat span{font-size:14px;color:#53675a;font-weight:bold}
+.stat:hover,.card:hover{
+ transform:translateY(-5px);
+ box-shadow:0 12px 25px #33415518;
+}
+.stat:after{
+ content:"";position:absolute;
+ width:100px;height:100px;border-radius:50%;
+ right:-30px;top:-35px;background:var(--soft);
+}
+.stat-icon{
+ width:46px;height:46px;border-radius:14px;
+ display:grid;place-items:center;
+ background:var(--soft);font-size:23px;
+ margin-bottom:17px;
+}
+.stat span{display:block;color:#64748b;font-size:13px;font-weight:bold}
 .stat strong{
- display:block;font-size:25px;
- color:#126b43;margin-top:12px;
- overflow-wrap:anywhere
+ display:block;margin-top:10px;
+ font-size:25px;color:var(--color);
+ overflow-wrap:anywhere;
 }
-.stat.due strong{color:#b42318}
-.stat.ext strong{color:#1d4ed8}
+.green{--color:#059669;--soft:#d1fae5}
+.blue{--color:#2563eb;--soft:#dbeafe}
+.purple{--color:#9333ea;--soft:#f3e8ff}
+.orange{--color:#ea580c;--soft:#ffedd5}
+.red{--color:#dc2626;--soft:#fee2e2}
+.teal{--color:#0d9488;--soft:#ccfbf1}
 .menu{
  display:grid;
  grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
- gap:14px
+ gap:16px;
 }
 .card{
- display:block;background:white;padding:22px;
- border-radius:13px;text-decoration:none;
- color:#173b2b;border:1px solid #dce9df;
- box-shadow:0 3px 10px #00000008;
- transition:.2s
+ background:white;padding:21px;
+ border-radius:16px;text-decoration:none;
+ border:1px solid #e7edf5;
+ box-shadow:0 5px 18px #3341550b;
+ transition:.25s;display:block;
 }
-.card:hover{transform:translateY(-3px);border-color:#168653}
-.card h4{margin:0 0 10px;color:#126b43;font-size:17px}
-.card p{margin:0;color:#607568;font-size:14px;line-height:1.6}
-.refresh{background:#126b43;margin-top:20px}
-footer{text-align:center;padding:25px;color:#718477;font-size:13px}
-@media(max-width:480px){
- header h2{font-size:19px}
- .stat strong{font-size:22px}
+.card-icon{
+ width:48px;height:48px;border-radius:14px;
+ display:grid;place-items:center;font-size:24px;
+ margin-bottom:15px;
+}
+.card h3{font-size:16px;color:#263b60;margin:0 0 9px}
+.card p{font-size:13px;color:#718096;line-height:1.6;margin:0}
+.i1{background:#dbeafe}
+.i2{background:#d1fae5}
+.i3{background:#fef3c7}
+.i4{background:#f3e8ff}
+.i5{background:#ffe4e6}
+.refresh{
+ background:linear-gradient(100deg,#087f8c,#2563eb);
+ margin-top:24px;
+}
+#message{
+ background:white;padding:18px;border-radius:12px;
+ text-align:center;line-height:1.7;margin:15px 0;
+ overflow-wrap:anywhere;
+}
+.error{color:#dc2626}
+footer{text-align:center;padding:30px;color:#94a3b8;font-size:13px}
+@media(max-width:500px){
+ header{padding:23px 15px}
+ .brand h2{font-size:20px}
  main{padding:12px}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .stat{padding:15px}
+ .stat strong{font-size:19px}
+ .stat span{font-size:12px}
+ .stat-icon{width:39px;height:39px;font-size:20px}
+ .menu{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .card{padding:15px}
+ .card h3{font-size:14px}
+ .card p{font-size:12px}
+ .welcome h2{font-size:19px}
 }
 </style>
 </head>
@@ -91,54 +149,65 @@ footer{text-align:center;padding:25px;color:#718477;font-size:13px}
 <body>
 
 <header>
- <h2>সস্তা ক্ষুদ্র সমবায় সমিতি</h2>
- <p>সমিতির ব্যবস্থাপনা ও আর্থিক Dashboard</p>
+ <div class="top">
+  <div class="brand">
+   <h2>🏛️ সস্তা ক্ষুদ্র সমবায় সমিতি</h2>
+   <p>Smart Cooperative Management System</p>
+  </div>
+  <div class="admin">🟢 ADMIN DASHBOARD</div>
+ </div>
 </header>
 
 <main>
 
-<div id="message">ড্যাশবোর্ড চালু হচ্ছে...</div>
+<div id="message">Dashboard লোড হচ্ছে...</div>
 
 <div id="app" style="display:none">
 
  <div class="welcome">
   <div>
-   <h3>স্বাগতম, Admin</h3>
-   <p>আপনার সমিতির সকল আর্থিক হিসাব এক জায়গায়।</p>
+   <h2>👋 স্বাগতম, Admin</h2>
+   <p>আপনার সমিতির সকল আর্থিক কার্যক্রম এক জায়গায় পরিচালনা করুন।</p>
   </div>
-  <button id="logoutBtn" onclick="logout()">লগআউট</button>
+  <button id="logoutBtn" onclick="logout()">↪ লগআউট</button>
  </div>
 
  <h3 class="heading">📊 আর্থিক সারসংক্ষেপ</h3>
 
  <div class="stats">
 
-  <div class="stat">
+  <div class="stat blue">
+   <div class="stat-icon">👥</div>
    <span>মোট সদস্য</span>
    <strong id="members">লোড হচ্ছে</strong>
   </div>
 
-  <div class="stat">
+  <div class="stat green">
+   <div class="stat-icon">💰</div>
    <span>মোট ঋণ প্রদান (আসল)</span>
    <strong id="given">লোড হচ্ছে</strong>
   </div>
 
-  <div class="stat">
+  <div class="stat teal">
+   <div class="stat-icon">📥</div>
    <span>সদস্যদের কিস্তি আদায়</span>
    <strong id="collected">লোড হচ্ছে</strong>
   </div>
 
-  <div class="stat due">
+  <div class="stat red">
+   <div class="stat-icon">⏳</div>
    <span>সদস্যের কাছে বকেয়া (সুদসহ)</span>
    <strong id="member-due">লোড হচ্ছে</strong>
   </div>
 
-  <div class="stat ext">
+  <div class="stat purple">
+   <div class="stat-icon">🏦</div>
    <span>সমিতির মোট ঋণ গ্রহণ (আসল)</span>
    <strong id="received">লোড হচ্ছে</strong>
   </div>
 
-  <div class="stat due">
+  <div class="stat orange">
+   <div class="stat-icon">📤</div>
    <span>সমিতির ঋণ বকেয়া (সুদসহ)</span>
    <strong id="samiti-due">লোড হচ্ছে</strong>
   </div>
@@ -150,244 +219,166 @@ footer{text-align:center;padding:25px;color:#718477;font-size:13px}
  <div class="menu">
 
   <a class="card" href="./members.html">
-   <h4>👥 সদস্য ব্যবস্থাপনা</h4>
-   <p>নতুন সদস্য ভর্তি এবং সদস্য তালিকা দেখুন।</p>
+   <div class="card-icon i1">👥</div>
+   <h3>সদস্য ব্যবস্থাপনা</h3>
+   <p>নতুন সদস্য ভর্তি, সদস্যের তথ্য ও সদস্য তালিকা।</p>
   </a>
 
   <a class="card" href="./loans.html">
-   <h4>💰 ঋণ ব্যবস্থাপনা</h4>
+   <div class="card-icon i2">💰</div>
+   <h3>ঋণ ব্যবস্থাপনা</h3>
    <p>সদস্যকে ঋণ প্রদান ও সমিতির ঋণ গ্রহণ।</p>
   </a>
 
   <a class="card" href="./loans.html">
-   <h4>📥 কিস্তি আদায়</h4>
-   <p>সদস্যদের কাছ থেকে ঋণের কিস্তি আদায় করুন।</p>
+   <div class="card-icon i3">📥</div>
+   <h3>কিস্তি আদায়</h3>
+   <p>সদস্যদের কাছ থেকে কিস্তি আদায়ের হিসাব।</p>
   </a>
 
   <a class="card" href="./loans.html">
-   <h4>📤 কিস্তি পরিশোধ</h4>
-   <p>সমিতির ঋণের কিস্তি পরিশোধের তথ্য দিন।</p>
+   <div class="card-icon i4">📤</div>
+   <h3>কিস্তি পরিশোধ</h3>
+   <p>সমিতির নেওয়া ঋণের কিস্তি পরিশোধ।</p>
   </a>
 
   <a class="card" href="./loans.html">
-   <h4>📊 ঋণ রিপোর্ট</h4>
-   <p>সকল ঋণ ও কিস্তির হিসাব দেখুন।</p>
+   <div class="card-icon i5">📊</div>
+   <h3>ঋণ রিপোর্ট</h3>
+   <p>সকল ঋণ ও কিস্তির রিপোর্ট দেখুন।</p>
   </a>
 
  </div>
 
  <div style="text-align:center">
-  <button class="refresh" onclick="loadStats()">↻ হিসাব রিফ্রেশ</button>
+  <button class="refresh" onclick="loadStats()">🔄 হিসাব রিফ্রেশ করুন</button>
  </div>
 
 </div>
 </main>
 
-<footer>সস্তা ক্ষুদ্র সমবায় সমিতি © 2026</footer>
+<footer>
+🏛️ সস্তা ক্ষুদ্র সমবায় সমিতি © 2026
+<br>Smart Cooperative Management System
+</footer>
 
 <script>
-
 const $=id=>document.getElementById(id);
-
 let db=null;
 
 function taka(n){
  return "৳"+Number(n||0).toLocaleString("en-IN");
 }
 
-function showMessage(message,isError=false){
+function showError(t){
  $("message").style.display="block";
- $("message").className=isError?"error":"";
- $("message").textContent=message;
+ $("message").className="error";
+ $("message").textContent=t;
 }
 
 async function start(){
-
  try{
-
-  // Supabase পরীক্ষা
-  if(!window.supabase){
+  if(!window.supabase)
    throw new Error("Supabase Library পাওয়া যায়নি।");
-  }
 
-  // Config পরীক্ষা
-  if(!window.ASTEX_CONFIG){
+  if(!window.ASTEX_CONFIG)
    throw new Error("config.js পাওয়া যায়নি।");
-  }
 
-  const url=window.ASTEX_CONFIG.SUPABASE_URL;
-  const key=window.ASTEX_CONFIG.SUPABASE_KEY;
+  const c=window.ASTEX_CONFIG;
 
-  if(!url || !key){
-   throw new Error("Supabase URL অথবা KEY খালি আছে।");
-  }
+  if(!c.SUPABASE_URL||!c.SUPABASE_KEY)
+   throw new Error("Supabase URL বা KEY পাওয়া যায়নি।");
 
-  db=window.supabase.createClient(url,key);
+  db=window.supabase.createClient(c.SUPABASE_URL,c.SUPABASE_KEY);
 
-  // Login পরীক্ষা
   const {data,error}=await db.auth.getSession();
-
-  if(error) throw error;
+  if(error)throw error;
 
   if(!data.session){
    location.replace("./index.html");
    return;
   }
 
-  // Admin অনুমতি পরীক্ষা
-  const {data:admin,error:adminError}=await db
+  const {data:admin,error:ae}=await db
    .from("coop_admins")
    .select("user_id,is_active")
    .eq("user_id",data.session.user.id)
    .eq("is_active",true)
    .maybeSingle();
 
-  if(adminError){
-   throw new Error("Admin যাচাই সমস্যা: "+adminError.message);
-  }
-
-  if(!admin){
-   throw new Error("এই অ্যাকাউন্টের Admin অনুমতি নেই।");
-  }
+  if(ae)throw new Error("Admin যাচাই সমস্যা: "+ae.message);
+  if(!admin)throw new Error("আপনার Admin অনুমতি নেই।");
 
   $("app").style.display="block";
   $("message").style.display="none";
-
   await loadStats();
 
  }catch(e){
-
-  showMessage("সমস্যা: "+e.message,true);
-
+  showError("সমস্যা: "+e.message);
  }
-
 }
 
 async function loadStats(){
-
  if(!db)return;
 
- const ids=[
-  "members","given","collected",
-  "member-due","received","samiti-due"
- ];
-
+ const ids=["members","given","collected","member-due","received","samiti-due"];
  ids.forEach(id=>$(id).textContent="লোড হচ্ছে...");
 
  try{
-
   const [m,g,r,mp,ep]=await Promise.all([
-
-   db.from("coop_members")
-    .select("id",{count:"exact",head:true}),
-
-   db.from("coop_member_loans")
-    .select("loan_amount,total_payable"),
-
-   db.from("coop_external_loans")
-    .select("loan_amount,total_payable"),
-
-   db.from("coop_member_loan_payments")
-    .select("amount"),
-
-   db.from("coop_external_loan_payments")
-    .select("amount")
-
+   db.from("coop_members").select("id",{count:"exact",head:true}),
+   db.from("coop_member_loans").select("loan_amount,total_payable"),
+   db.from("coop_external_loans").select("loan_amount,total_payable"),
+   db.from("coop_member_loan_payments").select("amount"),
+   db.from("coop_external_loan_payments").select("amount")
   ]);
 
-  const results=[
-   ["সদস্য",m],
-   ["সদস্য ঋণ",g],
-   ["সমিতির ঋণ",r],
-   ["সদস্য কিস্তি",mp],
-   ["সমিতির কিস্তি",ep]
-  ];
+  const results=[["সদস্য",m],["সদস্য ঋণ",g],["সমিতির ঋণ",r],["সদস্য কিস্তি",mp],["সমিতির কিস্তি",ep]];
 
-  for(const [name,result] of results){
-   if(result.error){
-    throw new Error(name+": "+result.error.message);
-   }
+  for(const [name,x] of results){
+   if(x.error)throw new Error(name+": "+x.error.message);
   }
 
-  // সদস্য সংখ্যা
-  $("members").textContent=
-   Number(m.count||0).toLocaleString("en-IN");
+  const sum=(arr,key)=>arr.reduce((s,x)=>s+Number(x[key]||0),0);
 
-  // সদস্যদের ঋণ
-  const given=(g.data||[]).reduce(
-   (s,x)=>s+Number(x.loan_amount||0),0
-  );
+  const given=sum(g.data||[],"loan_amount");
+  const payable=sum(g.data||[],"total_payable");
+  const collected=sum(mp.data||[],"amount");
 
-  const memberPayable=(g.data||[]).reduce(
-   (s,x)=>s+Number(x.total_payable||0),0
-  );
+  const received=sum(r.data||[],"loan_amount");
+  const extPayable=sum(r.data||[],"total_payable");
+  const repaid=sum(ep.data||[],"amount");
 
-  const collected=(mp.data||[]).reduce(
-   (s,x)=>s+Number(x.amount||0),0
-  );
-
+  $("members").textContent=Number(m.count||0).toLocaleString("en-IN");
   $("given").textContent=taka(given);
   $("collected").textContent=taka(collected);
-
-  $("member-due").textContent=
-   taka(Math.max(0,memberPayable-collected));
-
-  // সমিতির ঋণ
-  const received=(r.data||[]).reduce(
-   (s,x)=>s+Number(x.loan_amount||0),0
-  );
-
-  const samitiPayable=(r.data||[]).reduce(
-   (s,x)=>s+Number(x.total_payable||0),0
-  );
-
-  const repaid=(ep.data||[]).reduce(
-   (s,x)=>s+Number(x.amount||0),0
-  );
-
+  $("member-due").textContent=taka(Math.max(0,payable-collected));
   $("received").textContent=taka(received);
-
-  $("samiti-due").textContent=
-   taka(Math.max(0,samitiPayable-repaid));
+  $("samiti-due").textContent=taka(Math.max(0,extPayable-repaid));
 
   $("message").style.display="none";
 
  }catch(e){
-
   ids.forEach(id=>$(id).textContent="—");
-
-  showMessage("হিসাব লোড হয়নি: "+e.message,true);
-
+  showError("হিসাব লোড হয়নি: "+e.message);
  }
-
 }
 
 async function logout(){
-
  if(!db)return;
-
  const btn=$("logoutBtn");
  btn.disabled=true;
-
  try{
-
   const {error}=await db.auth.signOut();
-
   if(error)throw error;
-
   location.replace("./index.html");
-
  }catch(e){
-
-  showMessage("লগআউট সমস্যা: "+e.message,true);
+  showError("লগআউট সমস্যা: "+e.message);
   btn.disabled=false;
-
  }
-
 }
 
 start();
-
 </script>
 </body>
 </html>
