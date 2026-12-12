@@ -1,0 +1,254 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>সদস্যভিত্তিক সঞ্চয় রিপোর্ট</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./config.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f2;font-family:Arial,sans-serif;color:#26352b}
+header{background:#145c39;color:white;text-align:center;padding:18px}
+nav a{color:white;text-decoration:none;margin:0 8px}
+.container{max-width:1100px;margin:20px auto;padding:12px}
+.card{background:white;padding:20px;border-radius:12px;margin-bottom:18px;box-shadow:0 3px 12px #0001}
+h3{color:#145c39;margin-top:0}
+input{width:100%;padding:12px;border:1px solid #ccd8ce;border-radius:7px;margin-top:7px}
+button{padding:12px 18px;background:#16834c;color:white;border:0;border-radius:7px;cursor:pointer}
+.search{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
+#dropdown{display:none;position:absolute;top:72px;left:0;right:0;background:white;border:1px solid #ccc;max-height:220px;overflow:auto;z-index:5}
+.searcharea{position:relative}
+.option{padding:12px;border-bottom:1px solid #eee;cursor:pointer}
+.option:hover{background:#eaf5ed}
+#memberInfo{display:none;background:#eaf5ed;padding:15px;border-radius:8px;margin-top:15px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stat{background:#eaf5ed;padding:16px;border-radius:8px}
+.stat strong{display:block;color:#16834c;font-size:22px;margin-top:8px}
+.tablewrap{overflow-x:auto}
+table{width:100%;min-width:650px;border-collapse:collapse}
+th,td{padding:11px;border-bottom:1px solid #ddd;text-align:left}
+th{background:#eaf3ec;color:#145c39}
+#status{margin-top:12px;font-weight:bold}
+@media(max-width:650px){.stats{grid-template-columns:1fr}.search{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+<h2>সস্তা ক্ষুদ্র সমবায় সমিতি</h2>
+<div>সদস্যভিত্তিক সঞ্চয় রিপোর্ট</div>
+<nav>
+<a href="./dashboard.html">ড্যাশবোর্ড</a>
+<a href="./members.html">সদস্য</a>
+<a href="./savings.html">সঞ্চয়</a>
+</nav>
+</header>
+
+<div class="container">
+
+<div class="card">
+<h3>সদস্য খুঁজুন</h3>
+<div class="search">
+<div class="searcharea">
+<label>Member ID অথবা সদস্যের নাম</label>
+<input id="search" placeholder="Member ID / নাম লিখুন..." autocomplete="off">
+<div id="dropdown"></div>
+</div>
+<button id="searchBtn" type="button">রিপোর্ট দেখুন</button>
+</div>
+<div id="status"></div>
+<div id="memberInfo"></div>
+</div>
+
+<div class="card">
+<h3>সঞ্চয়ের সারাংশ</h3>
+<div class="stats">
+<div class="stat">মোট জমা<strong id="deposits">৳ 0.00</strong></div>
+<div class="stat">মোট উত্তোলন<strong id="withdrawals">৳ 0.00</strong></div>
+<div class="stat">বর্তমান নিট সঞ্চয়<strong id="balance">৳ 0.00</strong></div>
+</div>
+</div>
+
+<div class="card">
+<h3>লেনদেনের বিস্তারিত</h3>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>তারিখ</th>
+<th>লেনদেন</th>
+<th>পরিমাণ</th>
+<th>রসিদ নম্বর</th>
+<th>বিবরণ</th>
+</tr>
+</thead>
+<tbody id="history">
+<tr><td colspan="5">সদস্য নির্বাচন করুন</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+<script>
+let db;
+let members=[];
+let selected=null;
+
+const $=id=>document.getElementById(id);
+
+function safe(v){
+ return String(v??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+ })[c]);
+}
+
+function money(v){
+ return "৳ "+Number(v||0).toLocaleString("en-BD",{minimumFractionDigits:2});
+}
+
+async function start(){
+ if(!window.supabase||!window.ASTEX_CONFIG){
+  $("status").textContent="Supabase config.js পাওয়া যায়নি";
+  return;
+ }
+
+ db=window.supabase.createClient(
+  window.ASTEX_CONFIG.SUPABASE_URL,
+  window.ASTEX_CONFIG.SUPABASE_KEY
+ );
+
+ const {data:{session}}=await db.auth.getSession();
+ if(!session){location.href="./index.html";return;}
+
+ const {data:admin,error}=await db.from("coop_admins")
+ .select("user_id").eq("user_id",session.user.id)
+ .eq("is_active",true).maybeSingle();
+
+ if(error||!admin){
+  alert("Admin access পাওয়া যায়নি");
+  location.href="./index.html";
+  return;
+ }
+
+ const {data,error:memberError}=await db.from("coop_members")
+ .select("id,member_no,full_name,father_name,mobile,status")
+ .order("member_no");
+
+ if(memberError){
+  $("status").textContent="সদস্য লোড হয়নি: "+memberError.message;
+  return;
+ }
+
+ members=data||[];
+}
+
+$("search").addEventListener("input",()=>{
+ selected=null;
+ const q=$("search").value.trim().toLowerCase();
+ const box=$("dropdown");
+
+ if(!q){box.style.display="none";return;}
+
+ const found=members.filter(m=>
+  String(m.member_no).toLowerCase().includes(q)||
+  String(m.full_name).toLowerCase().includes(q)
+ );
+
+ if(!found.length){
+  box.innerHTML='<div class="option">কোনো সদস্য পাওয়া যায়নি</div>';
+ }else{
+  box.innerHTML=found.map((m,i)=>`
+   <div class="option" data-index="${i}">
+    <b>${safe(m.member_no)}</b> — ${safe(m.full_name)}
+   </div>
+  `).join("");
+
+  box.querySelectorAll("[data-index]").forEach(el=>{
+   el.addEventListener("click",()=>{
+    selected=found[Number(el.dataset.index)];
+    $("search").value=selected.member_no;
+    box.style.display="none";
+    showReport();
+   });
+  });
+ }
+ box.style.display="block";
+});
+
+document.addEventListener("click",e=>{
+ if(!e.target.closest(".searcharea"))$("dropdown").style.display="none";
+});
+
+$("searchBtn").addEventListener("click",()=>{
+ if(!selected){
+  const q=$("search").value.trim().toLowerCase();
+  selected=members.find(m=>
+   String(m.member_no).toLowerCase()===q
+  );
+ }
+ if(!selected){
+  $("status").textContent="Dropdown থেকে একজন সদস্য নির্বাচন করুন";
+  return;
+ }
+ showReport();
+});
+
+async function showReport(){
+ const m=selected;
+ $("status").textContent="রিপোর্ট লোড হচ্ছে...";
+
+ $("memberInfo").innerHTML=`
+  <b>Member ID:</b> ${safe(m.member_no)}<br>
+  <b>নাম:</b> ${safe(m.full_name)}<br>
+  <b>পিতার নাম:</b> ${safe(m.father_name)}<br>
+  <b>মোবাইল:</b> ${safe(m.mobile)}<br>
+  <b>অবস্থা:</b> ${safe(m.status)}
+ `;
+ $("memberInfo").style.display="block";
+
+ const {data,error}=await db.from("coop_savings")
+ .select("transaction_type,amount,transaction_date,receipt_no,remarks")
+ .eq("member_id",m.id)
+ .order("transaction_date",{ascending:false});
+
+ if(error){
+  $("status").textContent="রিপোর্ট পাওয়া যায়নি: "+error.message;
+  return;
+ }
+
+ let deposit=0,withdraw=0;
+
+ (data||[]).forEach(x=>{
+  if(x.transaction_type==="deposit")deposit+=Number(x.amount);
+  if(x.transaction_type==="withdrawal")withdraw+=Number(x.amount);
+ });
+
+ $("deposits").textContent=money(deposit);
+ $("withdrawals").textContent=money(withdraw);
+ $("balance").textContent=money(deposit-withdraw);
+
+ if(!data||!data.length){
+  $("history").innerHTML='<tr><td colspan="5">এই সদস্যের কোনো সঞ্চয় লেনদেন নেই</td></tr>';
+ }else{
+  $("history").innerHTML=data.map(x=>`
+   <tr>
+    <td>${safe(x.transaction_date)}</td>
+    <td>${x.transaction_type==="deposit"?"জমা":"উত্তোলন"}</td>
+    <td>${money(x.amount)}</td>
+    <td>${safe(x.receipt_no)}</td>
+    <td>${safe(x.remarks)}</td>
+   </tr>
+  `).join("");
+ }
+
+ $("status").textContent="রিপোর্ট তৈরি হয়েছে";
+}
+
+start();
+</script>
+</body>
+</html>
