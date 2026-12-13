@@ -14,61 +14,47 @@
 body{
   margin:0;
   font-family:Arial,"Noto Sans Bengali",sans-serif;
-  background:#f2f6f3;
+  background:#f1f6f2;
   color:#183b2b;
 }
 header{
-  background:linear-gradient(120deg,#075b36,#13834d);
+  background:linear-gradient(120deg,#075b36,#159653);
   color:white;
-  padding:18px 15px;
+  padding:20px;
   display:flex;
   align-items:center;
-  gap:20px;
+  gap:22px;
   box-shadow:0 3px 12px #0002;
 }
 .brand-logo{
   width:120px;
   height:120px;
   object-fit:contain;
-  background:white;
-  border-radius:16px;
+  background:#fff;
+  border-radius:15px;
   padding:5px;
   flex-shrink:0;
 }
-.brand-text h1{
-  margin:0;
-  font-size:27px;
-  line-height:1.5;
-}
-.brand-text p{
-  margin:5px 0 0;
-  font-size:15px;
-}
-.container{
-  max-width:1200px;
-  margin:25px auto;
-  padding:0 15px;
-}
+.brand-text h1{margin:0;font-size:27px}
+.brand-text p{margin:8px 0 0;font-size:15px}
+.container{max-width:1200px;margin:25px auto;padding:0 15px}
 .topbar{
   display:flex;
   justify-content:space-between;
   align-items:center;
-  gap:10px;
   flex-wrap:wrap;
-  margin-bottom:20px;
+  gap:12px;
 }
 button,.menu a{
   border:0;
   border-radius:9px;
-  padding:11px 17px;
+  padding:12px 18px;
   color:white;
   background:#087b48;
   cursor:pointer;
   text-decoration:none;
   font-size:15px;
-  display:inline-block;
 }
-button:hover,.menu a:hover{background:#045d35}
 .logout{background:#b52c2c}
 .refresh{background:#1765a0}
 .grid{
@@ -80,73 +66,52 @@ button:hover,.menu a:hover{background:#045d35}
   background:white;
   padding:22px;
   border-radius:14px;
-  box-shadow:0 3px 12px #0000000c;
+  box-shadow:0 3px 12px #0001;
   border-left:5px solid #12814c;
 }
-.stat h3{
-  font-size:16px;
-  margin:0 0 14px;
-  color:#52675b;
-}
-.stat .number{
-  font-size:27px;
-  font-weight:bold;
-  color:#087b48;
-  overflow-wrap:anywhere;
-}
-.section-title{
-  margin:30px 0 15px;
-  font-size:21px;
-}
+.stat h3{font-size:16px;margin:0 0 14px;color:#52675b}
+.number{font-size:25px;font-weight:bold;color:#087b48;overflow-wrap:anywhere}
+.section-title{margin:30px 0 15px;font-size:21px}
 .menu{
   display:grid;
   grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
   gap:16px;
 }
-.menu a{
-  padding:25px 18px;
-  text-align:center;
-  font-size:19px;
-  font-weight:bold;
-  box-shadow:0 3px 10px #0002;
-}
+.menu a{text-align:center;padding:25px 15px;font-size:19px;font-weight:bold}
 .notice{
-  background:white;
-  border-radius:12px;
-  padding:18px;
+  display:none;
+  background:#fff3cd;
+  color:#664d03;
+  padding:16px;
+  border-radius:10px;
   margin:15px 0;
-  box-shadow:0 2px 8px #0001;
+  overflow-wrap:anywhere;
 }
-footer{
-  text-align:center;
-  padding:25px;
-  color:#60766a;
-  font-size:14px;
-}
-.footer-logo{
-  width:65px;
-  height:65px;
-  object-fit:contain;
-  display:block;
-  margin:0 auto 8px;
+.error{
+  background:#f8d7da;
+  color:#842029;
 }
 #loading{
   text-align:center;
-  padding:60px 15px;
-  font-size:20px;
+  padding:55px 15px;
+  font-size:19px;
+}
+footer{text-align:center;padding:25px;color:#60766a}
+.footer-logo{
+  width:65px;height:65px;object-fit:contain;
+  display:block;margin:0 auto 8px;
 }
 @media(max-width:600px){
   header{flex-direction:column;text-align:center}
   .brand-logo{width:110px;height:110px}
   .brand-text h1{font-size:22px}
-  .container{margin:16px auto}
 }
 </style>
 </head>
 
 <body>
 
-<div id="loading">ড্যাশবোর্ড লোড হচ্ছে...</div>
+<div id="loading">ড্যাশবোর্ড প্রস্তুত হচ্ছে...</div>
 
 <div id="app" style="display:none">
 
@@ -160,12 +125,12 @@ footer{
   </div>
 </header>
 
-<div class="container">
+<main class="container">
 
   <div class="topbar">
     <div>
       <h2 style="margin:0">প্রধান ড্যাশবোর্ড</h2>
-      <p style="margin:6px 0 0;color:#64766b">সমিতির সার্বিক হিসাব</p>
+      <p>সমিতির সার্বিক হিসাব</p>
     </div>
     <div>
       <button class="refresh" onclick="loadDashboard()">রিফ্রেশ</button>
@@ -173,7 +138,7 @@ footer{
     </div>
   </div>
 
-  <div id="message" class="notice" style="display:none"></div>
+  <div id="message" class="notice"></div>
 
   <h2 class="section-title">সমিতির হিসাব</h2>
 
@@ -182,27 +147,22 @@ footer{
       <h3>মোট সদস্য</h3>
       <div class="number" id="members">০</div>
     </div>
-
     <div class="stat">
       <h3>সদস্যদের দেওয়া মোট ঋণ</h3>
       <div class="number" id="given">৳ ০</div>
     </div>
-
     <div class="stat">
       <h3>সদস্যদের কাছ থেকে আদায়</h3>
       <div class="number" id="collected">৳ ০</div>
     </div>
-
     <div class="stat">
       <h3>সদস্যদের কাছে বকেয়া</h3>
       <div class="number" id="memberDue">৳ ০</div>
     </div>
-
     <div class="stat">
       <h3>সমিতির গ্রহণ করা মোট ঋণ</h3>
       <div class="number" id="received">৳ ০</div>
     </div>
-
     <div class="stat">
       <h3>সমিতির ঋণ পরিশোধ</h3>
       <div class="number" id="paid">৳ ০</div>
@@ -216,143 +176,159 @@ footer{
     <a href="./loans.html">💰 ঋণ ব্যবস্থাপনা</a>
   </div>
 
-</div>
+</main>
 
 <footer>
-  <img class="footer-logo" src="./coop-logo.jpg" alt="লোগো"
+  <img class="footer-logo" src="./coop-logo.jpg"
+       alt="সমিতির লোগো"
        onerror="this.style.display='none'">
   সস্তা ক্ষুদ্র সমবায় সমিতি
-  <br>সমিতির হিসাব ও ব্যবস্থাপনা
 </footer>
 
 </div>
 
 <script>
-const config = window.ASTEX_CONFIG;
+(function(){
 
-if (!config || !config.SUPABASE_URL || !config.SUPABASE_KEY) {
-  document.getElementById("loading").innerText =
-    "সমস্যা: config.js অথবা Supabase সেটিংস পাওয়া যায়নি।";
-  throw new Error("Supabase config missing");
+let db = null;
+
+function showError(message){
+  const loading=document.getElementById("loading");
+  loading.innerText="ড্যাশবোর্ড চালু করা যায়নি।";
+  const box=document.getElementById("message");
+  box.className="notice error";
+  box.style.display="block";
+  box.innerText=message;
+  document.getElementById("app").style.display="block";
 }
 
-const supabase = window.supabase.createClient(
-  config.SUPABASE_URL,
-  config.SUPABASE_KEY
-);
+function timeout(promise, label){
+  return Promise.race([
+    promise,
+    new Promise((_,reject)=>
+      setTimeout(()=>reject(new Error(label+" সময় নিচ্ছে। ইন্টারনেট বা Supabase সংযোগ পরীক্ষা করুন।")),15000)
+    )
+  ]);
+}
 
 function money(value){
-  return "৳ " + Number(value || 0).toLocaleString("en-IN",{
+  return "৳ "+Number(value||0).toLocaleString("en-IN",{
     maximumFractionDigits:2
   });
 }
 
-function showMessage(msg){
-  const box=document.getElementById("message");
-  box.style.display="block";
-  box.innerText=msg;
-}
+async function start(){
 
-async function checkAdmin(){
-  const {data:{session},error}=await supabase.auth.getSession();
+  try{
+    if(!window.supabase){
+      throw new Error("Supabase লাইব্রেরি লোড হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করুন।");
+    }
 
-  if(error) throw error;
+    if(!window.ASTEX_CONFIG){
+      throw new Error("config.js পাওয়া যায়নি। GitHub-এ config.js ফাইলটি আছে কি না দেখুন।");
+    }
 
-  if(!session){
-    location.href="./index.html";
-    return false;
+    const cfg=window.ASTEX_CONFIG;
+
+    if(!cfg.SUPABASE_URL || !cfg.SUPABASE_KEY){
+      throw new Error("Supabase URL অথবা Publishable Key পাওয়া যায়নি।");
+    }
+
+    db=window.supabase.createClient(
+      cfg.SUPABASE_URL,
+      cfg.SUPABASE_KEY
+    );
+
+    document.getElementById("loading").innerText="লগইন যাচাই হচ্ছে...";
+
+    const sessionResult=await timeout(
+      db.auth.getSession(),
+      "লগইন যাচাই"
+    );
+
+    if(sessionResult.error) throw sessionResult.error;
+
+    const session=sessionResult.data.session;
+
+    if(!session){
+      location.href="./index.html";
+      return;
+    }
+
+    document.getElementById("loading").innerText="অ্যাডমিন অনুমতি যাচাই হচ্ছে...";
+
+    const adminResult=await timeout(
+      db.from("coop_admins")
+        .select("id")
+        .eq("user_id",session.user.id)
+        .eq("is_active",true)
+        .maybeSingle(),
+      "অ্যাডমিন যাচাই"
+    );
+
+    if(adminResult.error) throw adminResult.error;
+
+    if(!adminResult.data){
+      throw new Error("আপনার অ্যাকাউন্টে অ্যাডমিন অনুমতি পাওয়া যায়নি।");
+    }
+
+    document.getElementById("loading").innerText="হিসাব লোড হচ্ছে...";
+
+    document.getElementById("loading").style.display="none";
+    document.getElementById("app").style.display="block";
+
+    await loadDashboard();
+
+  }catch(error){
+    console.error("Dashboard error:",error);
+    showError("কারণ: "+(error.message || String(error)));
   }
-
-  const {data:admin,error:adminError}=await supabase
-    .from("coop_admins")
-    .select("id")
-    .eq("user_id",session.user.id)
-    .eq("is_active",true)
-    .maybeSingle();
-
-  if(adminError) throw adminError;
-
-  if(!admin){
-    document.getElementById("loading").innerText =
-      "আপনার অ্যাডমিন অনুমতি নেই।";
-    return false;
-  }
-
-  return true;
-}
-
-async function sumTable(table,column){
-  const {data,error}=await supabase
-    .from(table)
-    .select(column);
-
-  if(error) throw error;
-
-  return (data || []).reduce(
-    (total,row)=>total + Number(row[column] || 0),0
-  );
 }
 
 async function loadDashboard(){
-  const msg=document.getElementById("message");
-  msg.style.display="none";
+
+  const box=document.getElementById("message");
+  box.style.display="none";
 
   try{
-    const [
-      memberResult,
-      memberLoanResult,
-      memberPaymentResult,
-      externalLoanResult,
-      externalPaymentResult
-    ]=await Promise.all([
-      supabase.from("coop_members")
+    const requests=await timeout(Promise.all([
+
+      db.from("coop_members")
         .select("id",{count:"exact",head:true}),
-      supabase.from("coop_member_loans")
+
+      db.from("coop_member_loans")
         .select("loan_amount,total_payable"),
-      supabase.from("coop_member_loan_payments")
+
+      db.from("coop_member_loan_payments")
         .select("amount"),
-      supabase.from("coop_external_loans")
+
+      db.from("coop_external_loans")
         .select("loan_amount,total_payable"),
-      supabase.from("coop_external_loan_payments")
+
+      db.from("coop_external_loan_payments")
         .select("amount")
-    ]);
 
-    const results=[
-      memberResult,memberLoanResult,memberPaymentResult,
-      externalLoanResult,externalPaymentResult
-    ];
+    ]),"হিসাব লোড");
 
-    for(const result of results){
-      if(result.error) throw result.error;
+    const [m,ml,mp,el,ep]=requests;
+
+    for(const r of requests){
+      if(r.error) throw r.error;
     }
 
-    const members=memberResult.count || 0;
-
-    const given=(memberLoanResult.data || []).reduce(
-      (s,r)=>s+Number(r.loan_amount || 0),0
+    const sum=(rows,key)=>(rows||[]).reduce(
+      (total,row)=>total+Number(row[key]||0),0
     );
 
-    const memberPayable=(memberLoanResult.data || []).reduce(
-      (s,r)=>s+Number(r.total_payable || r.loan_amount || 0),0
-    );
+    const members=m.count||0;
+    const given=sum(ml.data,"loan_amount");
+    const memberPayable=sum(ml.data,"total_payable") ||
+                        sum(ml.data,"loan_amount");
+    const collected=sum(mp.data,"amount");
+    const received=sum(el.data,"loan_amount");
+    const paid=sum(ep.data,"amount");
 
-    const collected=(memberPaymentResult.data || []).reduce(
-      (s,r)=>s+Number(r.amount || 0),0
-    );
-
-    const received=(externalLoanResult.data || []).reduce(
-      (s,r)=>s+Number(r.loan_amount || 0),0
-    );
-
-    const externalPayable=(externalLoanResult.data || []).reduce(
-      (s,r)=>s+Number(r.total_payable || r.loan_amount || 0),0
-    );
-
-    const paid=(externalPaymentResult.data || []).reduce(
-      (s,r)=>s+Number(r.amount || 0),0
-    );
-
-    document.getElementById("members").innerText =
+    document.getElementById("members").innerText=
       members.toLocaleString("en-IN");
 
     document.getElementById("given").innerText=money(given);
@@ -364,34 +340,27 @@ async function loadDashboard(){
 
   }catch(error){
     console.error(error);
-    showMessage("হিসাব লোড করা যায়নি: "+(error.message || error));
+    box.className="notice error";
+    box.style.display="block";
+    box.innerText="হিসাব লোডের সমস্যা: "+(error.message||error);
   }
 }
 
 async function logout(){
-  const {error}=await supabase.auth.signOut();
+  if(!db) return;
+  const {error}=await db.auth.signOut();
   if(error){
-    alert("লগআউট করা যায়নি: "+error.message);
+    alert("লগআউট সমস্যা: "+error.message);
     return;
   }
   location.href="./index.html";
 }
 
-(async function start(){
-  try{
-    const allowed=await checkAdmin();
-    if(!allowed) return;
+window.loadDashboard=loadDashboard;
+window.logout=logout;
 
-    document.getElementById("loading").style.display="none";
-    document.getElementById("app").style.display="block";
+start();
 
-    await loadDashboard();
-
-  }catch(error){
-    console.error(error);
-    document.getElementById("loading").innerText=
-      "সমস্যা হয়েছে: "+(error.message || error);
-  }
 })();
 </script>
 
