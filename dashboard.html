@@ -4,20 +4,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>সস্তা ক্ষুদ্র সমবায় সমিতি - Smart Dashboard</title>
+<title>সস্তা ক্ষুদ্র সমবায় সমিতি - Dashboard</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./config.js"></script>
 
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#f3f6fc;
- font-family:Arial,sans-serif;color:#24324b;
-}
+body{margin:0;background:#f3f6fc;font-family:Arial,sans-serif;color:#24324b}
+
 header{
  background:linear-gradient(120deg,#064e3b,#087f8c,#2563eb);
- color:white;padding:27px 20px;
+ color:white;padding:20px;
  border-radius:0 0 25px 25px;
  box-shadow:0 7px 25px #164e6340;
 }
@@ -25,6 +23,12 @@ header{
  max-width:1150px;margin:auto;
  display:flex;justify-content:space-between;
  align-items:center;gap:15px;flex-wrap:wrap;
+}
+.brand{display:flex;align-items:center;gap:15px}
+.brand-logo{
+ width:78px;height:78px;object-fit:contain;
+ background:white;border-radius:50%;padding:5px;
+ border:3px solid #facc15;flex-shrink:0;
 }
 .brand h2{margin:0 0 8px;font-size:24px}
 .brand p{margin:0;color:#d9f5ef;font-size:14px}
@@ -35,12 +39,11 @@ header{
 }
 main{max-width:1150px;margin:25px auto;padding:15px}
 .welcome{
- background:linear-gradient(110deg,#ffffff,#e8f5ff);
+ background:linear-gradient(110deg,#fff,#e8f5ff);
  border:1px solid #dce9fa;border-radius:18px;
  padding:23px;display:flex;justify-content:space-between;
  align-items:center;gap:15px;flex-wrap:wrap;
  margin-bottom:28px;
- box-shadow:0 5px 20px #1e40af0b;
 }
 .welcome h2{margin:0 0 8px;color:#164e63;font-size:22px}
 .welcome p{margin:0;color:#64748b;font-size:14px}
@@ -51,7 +54,6 @@ button{
 }
 button:disabled{opacity:.6}
 .heading{
- display:flex;align-items:center;gap:9px;
  font-size:20px;margin:27px 0 16px;color:#263b60;
 }
 .stats{
@@ -60,9 +62,9 @@ button:disabled{opacity:.6}
  gap:16px;
 }
 .stat{
- position:relative;overflow:hidden;
- background:white;border-radius:17px;
- padding:21px;border:1px solid #e8edf5;
+ position:relative;overflow:hidden;background:white;
+ border-radius:17px;padding:21px;
+ border:1px solid #e8edf5;
  box-shadow:0 5px 18px #3341550d;
  transition:.25s;
 }
@@ -71,21 +73,18 @@ button:disabled{opacity:.6}
  box-shadow:0 12px 25px #33415518;
 }
 .stat:after{
- content:"";position:absolute;
- width:100px;height:100px;border-radius:50%;
- right:-30px;top:-35px;background:var(--soft);
+ content:"";position:absolute;width:100px;height:100px;
+ border-radius:50%;right:-30px;top:-35px;background:var(--soft);
 }
 .stat-icon{
  width:46px;height:46px;border-radius:14px;
- display:grid;place-items:center;
- background:var(--soft);font-size:23px;
- margin-bottom:17px;
+ display:grid;place-items:center;background:var(--soft);
+ font-size:23px;margin-bottom:17px;
 }
 .stat span{display:block;color:#64748b;font-size:13px;font-weight:bold}
 .stat strong{
- display:block;margin-top:10px;
- font-size:25px;color:var(--color);
- overflow-wrap:anywhere;
+ display:block;margin-top:10px;font-size:25px;
+ color:var(--color);overflow-wrap:anywhere;
 }
 .green{--color:#059669;--soft:#d1fae5}
 .blue{--color:#2563eb;--soft:#dbeafe}
@@ -99,9 +98,8 @@ button:disabled{opacity:.6}
  gap:16px;
 }
 .card{
- background:white;padding:21px;
- border-radius:16px;text-decoration:none;
- border:1px solid #e7edf5;
+ background:white;padding:21px;border-radius:16px;
+ text-decoration:none;border:1px solid #e7edf5;
  box-shadow:0 5px 18px #3341550b;
  transition:.25s;display:block;
 }
@@ -127,10 +125,22 @@ button:disabled{opacity:.6}
  overflow-wrap:anywhere;
 }
 .error{color:#dc2626}
-footer{text-align:center;padding:30px;color:#94a3b8;font-size:13px}
+footer{text-align:center;padding:25px;color:#64748b;font-size:13px}
+.footer-brand{
+ display:flex;justify-content:center;
+ align-items:center;gap:10px;margin-bottom:8px;
+}
+.footer-logo{
+ width:40px;height:40px;object-fit:contain;
+ background:white;border-radius:50%;padding:3px;
+ border:1px solid #e2e8f0;
+}
 @media(max-width:500px){
- header{padding:23px 15px}
- .brand h2{font-size:20px}
+ header{padding:18px 14px}
+ .brand{gap:10px}
+ .brand-logo{width:58px;height:58px}
+ .brand h2{font-size:19px}
+ .brand p{font-size:12px}
  main{padding:12px}
  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
  .stat{padding:15px}
@@ -151,8 +161,14 @@ footer{text-align:center;padding:30px;color:#94a3b8;font-size:13px}
 <header>
  <div class="top">
   <div class="brand">
-   <h2>🏛️ সস্তা ক্ষুদ্র সমবায় সমিতি</h2>
-   <p>Smart Cooperative Management System</p>
+   <img class="brand-logo"
+        src="./coop-logo.jpg"
+        alt="সমিতির লোগো"
+        onerror="this.style.display='none'">
+   <div>
+    <h2>সস্তা ক্ষুদ্র সমবায় সমিতি</h2>
+    <p>Smart Cooperative Management System</p>
+   </div>
   </div>
   <div class="admin">🟢 ADMIN DASHBOARD</div>
  </div>
@@ -258,8 +274,12 @@ footer{text-align:center;padding:30px;color:#94a3b8;font-size:13px}
 </main>
 
 <footer>
-🏛️ সস্তা ক্ষুদ্র সমবায় সমিতি © 2026
-<br>Smart Cooperative Management System
+ <div class="footer-brand">
+  <img class="footer-logo" src="./coop-logo.jpg" alt=""
+       onerror="this.style.display='none'">
+  <strong>সস্তা ক্ষুদ্র সমবায় সমিতি</strong>
+ </div>
+ Smart Cooperative Management System © 2026
 </footer>
 
 <script>
@@ -311,35 +331,60 @@ async function start(){
 
   $("app").style.display="block";
   $("message").style.display="none";
+
   await loadStats();
 
  }catch(e){
   showError("সমস্যা: "+e.message);
  }
+
 }
 
 async function loadStats(){
  if(!db)return;
 
- const ids=["members","given","collected","member-due","received","samiti-due"];
+ const ids=[
+  "members","given","collected",
+  "member-due","received","samiti-due"
+ ];
+
  ids.forEach(id=>$(id).textContent="লোড হচ্ছে...");
 
  try{
+
   const [m,g,r,mp,ep]=await Promise.all([
-   db.from("coop_members").select("id",{count:"exact",head:true}),
-   db.from("coop_member_loans").select("loan_amount,total_payable"),
-   db.from("coop_external_loans").select("loan_amount,total_payable"),
-   db.from("coop_member_loan_payments").select("amount"),
-   db.from("coop_external_loan_payments").select("amount")
+
+   db.from("coop_members")
+    .select("id",{count:"exact",head:true}),
+
+   db.from("coop_member_loans")
+    .select("loan_amount,total_payable"),
+
+   db.from("coop_external_loans")
+    .select("loan_amount,total_payable"),
+
+   db.from("coop_member_loan_payments")
+    .select("amount"),
+
+   db.from("coop_external_loan_payments")
+    .select("amount")
+
   ]);
 
-  const results=[["সদস্য",m],["সদস্য ঋণ",g],["সমিতির ঋণ",r],["সদস্য কিস্তি",mp],["সমিতির কিস্তি",ep]];
+  const results=[
+   ["সদস্য",m],
+   ["সদস্য ঋণ",g],
+   ["সমিতির ঋণ",r],
+   ["সদস্য কিস্তি",mp],
+   ["সমিতির কিস্তি",ep]
+  ];
 
   for(const [name,x] of results){
    if(x.error)throw new Error(name+": "+x.error.message);
   }
 
-  const sum=(arr,key)=>arr.reduce((s,x)=>s+Number(x[key]||0),0);
+  const sum=(arr,key)=>
+   arr.reduce((s,x)=>s+Number(x[key]||0),0);
 
   const given=sum(g.data||[],"loan_amount");
   const payable=sum(g.data||[],"total_payable");
@@ -349,29 +394,42 @@ async function loadStats(){
   const extPayable=sum(r.data||[],"total_payable");
   const repaid=sum(ep.data||[],"amount");
 
-  $("members").textContent=Number(m.count||0).toLocaleString("en-IN");
+  $("members").textContent=
+   Number(m.count||0).toLocaleString("en-IN");
+
   $("given").textContent=taka(given);
   $("collected").textContent=taka(collected);
-  $("member-due").textContent=taka(Math.max(0,payable-collected));
+
+  $("member-due").textContent=
+   taka(Math.max(0,payable-collected));
+
   $("received").textContent=taka(received);
-  $("samiti-due").textContent=taka(Math.max(0,extPayable-repaid));
+
+  $("samiti-due").textContent=
+   taka(Math.max(0,extPayable-repaid));
 
   $("message").style.display="none";
 
  }catch(e){
+
   ids.forEach(id=>$(id).textContent="—");
   showError("হিসাব লোড হয়নি: "+e.message);
+
  }
 }
 
 async function logout(){
  if(!db)return;
+
  const btn=$("logoutBtn");
  btn.disabled=true;
+
  try{
   const {error}=await db.auth.signOut();
   if(error)throw error;
+
   location.replace("./index.html");
+
  }catch(e){
   showError("লগআউট সমস্যা: "+e.message);
   btn.disabled=false;
@@ -380,5 +438,6 @@ async function logout(){
 
 start();
 </script>
+
 </body>
 </html>
