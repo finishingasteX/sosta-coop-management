@@ -43,6 +43,12 @@ button:disabled{opacity:.5}
 .profile-docs{display:flex;gap:12px;flex-wrap:wrap}
 .profile-docs img{width:min(48%,320px);height:180px;object-fit:contain;border:1px solid #ddd;padding:5px}
 .modal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.rating-box{background:#f0fdf4;border:1px solid #bbf7d0;padding:14px;border-radius:10px;margin:15px 0}
+.rating-score{font-size:25px;font-weight:bold;color:#047857}
+.history-table{width:100%;border-collapse:collapse;min-width:600px;margin-top:10px}
+.history-table th,.history-table td{border:1px solid #dbe3df;padding:9px;text-align:left}
+.history-table th{background:#eaf5ed;color:#145c39}
+.history-wrap{overflow-x:auto}
 @media(max-width:600px){.profile-panel{padding:14px}.profile-docs img{width:100%}}
 </style>
 </head>
@@ -121,6 +127,13 @@ button:disabled{opacity:.5}
  }
  function esc(v){
   return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ }
+ function money(v){
+  return "৳ "+Number(v||0).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2});
+ }
+ function ratingText(r,p){
+  if(!r)return "পুরোনো কিস্তি—রেটিং দেওয়া হয়নি";
+  return r+" ("+(Number(p)>0?"+":"")+Number(p||0)+" পয়েন্ট)";
  }
  function loadScript(src){
   return new Promise((resolve,reject)=>{
@@ -240,45 +253,107 @@ button:disabled{opacity:.5}
  }
  document.getElementById("cancelEdit").onclick=resetEdit;
 
- async function showProfile(m){
-  const [photo,front,back]=await Promise.all([signed(m.member_photo_path),signed(m.nid_front_path),signed(m.nid_back_path)]);
-  const val=v=>esc(v||"-");
-  const modal=document.getElementById("profileModal");
-  document.getElementById("profilePanel").innerHTML=`
-   <div class="profile-top">
-    ${photo?`<img src="${esc(photo)}">`:'<div class="photo"></div>'}
-    <div><h2>${val(m.full_name)}</h2><b>সদস্য নম্বর: ${val(m.member_no)}</b><p>অবস্থা: ${val(m.status)}</p></div>
-   </div>
-   <h3>সদস্যের বিস্তারিত তথ্য</h3>
-   <table class="profile-table">
-    <tr><td>পিতার নাম</td><td>${val(m.father_name)}</td></tr>
-    <tr><td>মোবাইল নম্বর</td><td>${val(m.mobile)}</td></tr>
-    <tr><td>NID নম্বর</td><td>${val(m.nid)}</td></tr>
-    <tr><td>ঠিকানা</td><td>${val(m.address)}</td></tr>
-    <tr><td>জামিনদারের নাম</td><td>${val(m.guarantor_name)}</td></tr>
-    <tr><td>জামিনদারের মোবাইল</td><td>${val(m.guarantor_mobile)}</td></tr>
-    <tr><td>যোগদানের তারিখ</td><td>${val(m.join_date)}</td></tr>
-   </table>
-   <h3>NID-এর ছবি</h3>
-   <div class="profile-docs">
-    ${front?`<div><b>NID সামনে</b><br><img src="${esc(front)}"></div>`:"<p>NID সামনের ছবি নেই</p>"}
-    ${back?`<div><b>NID পেছনে</b><br><img src="${esc(back)}"></div>`:"<p>NID পেছনের ছবি নেই</p>"}
-   </div>
-   <div class="modal-actions">
-    <button id="printProfile">প্রোফাইল প্রিন্ট করুন</button>
-    <button id="editFromProfile" class="warning">Edit করুন</button>
-    <button id="closeProfile" class="secondary">বন্ধ করুন</button>
-   </div>`;
-  modal.style.display="block";
-  document.getElementById("printProfile").onclick=()=>printProfile(m,photo,front,back);
-  document.getElementById("editFromProfile").onclick=()=>{modal.style.display="none";startEdit(m)};
-  document.getElementById("closeProfile").onclick=()=>modal.style.display="none";
+ async function getRatingHistory(member){
+  const {data:loans,error:loanError}=await db.from("coop_member_loans")
+   .select("id").eq("member_id",member.id);
+  if(loanError)throw loanError;
+  const ids=(loans||[]).map(x=>x.id);
+  if(!ids.length)return [];
+  const {data:payments,error}=await db.from("coop_member_loan_payments")
+   .select("loan_id,amount,payment_date,credit_rating,credit_points,receipt_no")
+   .in("loan_id",ids);
+  if(error)throw error;
+  return (payments||[]).sort((a,b)=>{
+   return String(b.payment_date||"").localeCompare(String(a.payment_date||""));
+  });
  }
- function printProfile(m,photo,front,back){
+
+ function historyRows(history){
+  if(!history.length)return '<tr><td colspan="5">এখনো কোনো কিস্তির ইতিহাস পাওয়া যায়নি।</td></tr>';
+  return history.map(x=>`
+   <tr>
+    <td>${esc(x.payment_date||"-")}</td>
+    <td>${money(x.amount)}</td>
+    <td>${esc(ratingText(x.credit_rating,x.credit_points))}</td>
+    <td>${esc(x.receipt_no||"-")}</td>
+    <td>${esc(x.loan_id)}</td>
+   </tr>`).join("");
+ }
+
+ async function showProfile(m){
+  const modal=document.getElementById("profileModal");
+  const panel=document.getElementById("profilePanel");
+  modal.style.display="block";
+  panel.innerHTML="<h3>সদস্যের প্রোফাইল লোড হচ্ছে...</h3>";
+  try{
+   const [photo,front,back,history]=await Promise.all([
+    signed(m.member_photo_path),signed(m.nid_front_path),signed(m.nid_back_path),getRatingHistory(m)
+   ]);
+   const latest=history.find(x=>x.credit_rating);
+   const val=v=>esc(v||"-");
+   panel.innerHTML=`
+    <div class="profile-top">
+     ${photo?`<img src="${esc(photo)}">`:'<div class="photo"></div>'}
+     <div><h2>${val(m.full_name)}</h2><b>সদস্য নম্বর: ${val(m.member_no)}</b><p>অবস্থা: ${val(m.status)}</p></div>
+    </div>
+    <div class="rating-box">
+     <h3>⭐ সদস্যের সর্বশেষ Credit Rating</h3>
+     ${latest?`<div class="rating-score">${val(latest.credit_rating)}</div>
+      <b>স্কোর: ${(Number(latest.credit_points)>0?"+":"")}${Number(latest.credit_points)} পয়েন্ট</b>
+      <p>সর্বশেষ রেটিংয়ের তারিখ: ${val(latest.payment_date)}</p>
+      <p>সংশ্লিষ্ট কিস্তির পরিমাণ: ${money(latest.amount)}</p>`
+      :'<b>এখনো কোনো কিস্তির রেটিং দেওয়া হয়নি।</b>'}
+    </div>
+    <h3>সদস্যের বিস্তারিত তথ্য</h3>
+    <table class="profile-table">
+     <tr><td>পিতার নাম</td><td>${val(m.father_name)}</td></tr>
+     <tr><td>মোবাইল নম্বর</td><td>${val(m.mobile)}</td></tr>
+     <tr><td>NID নম্বর</td><td>${val(m.nid)}</td></tr>
+     <tr><td>ঠিকানা</td><td>${val(m.address)}</td></tr>
+     <tr><td>জামিনদারের নাম</td><td>${val(m.guarantor_name)}</td></tr>
+     <tr><td>জামিনদারের মোবাইল</td><td>${val(m.guarantor_mobile)}</td></tr>
+     <tr><td>যোগদানের তারিখ</td><td>${val(m.join_date)}</td></tr>
+    </table>
+    <h3>কিস্তি ও Credit Rating-এর সম্পূর্ণ ইতিহাস</h3>
+    <div class="history-wrap"><table class="history-table">
+     <thead><tr><th>তারিখ</th><th>কিস্তির পরিমাণ</th><th>রেটিং ও পয়েন্ট</th><th>রসিদ নম্বর</th><th>ঋণ ID</th></tr></thead>
+     <tbody>${historyRows(history)}</tbody>
+    </table></div>
+    <h3>NID-এর ছবি</h3>
+    <div class="profile-docs">
+     ${front?`<div><b>NID সামনে</b><br><img src="${esc(front)}"></div>`:"<p>NID সামনের ছবি নেই</p>"}
+     ${back?`<div><b>NID পেছনে</b><br><img src="${esc(back)}"></div>`:"<p>NID পেছনের ছবি নেই</p>"}
+    </div>
+    <div class="modal-actions">
+     <button id="printProfile">প্রোফাইল প্রিন্ট করুন</button>
+     <button id="editFromProfile" class="warning">Edit করুন</button>
+     <button id="closeProfile" class="secondary">বন্ধ করুন</button>
+    </div>`;
+   document.getElementById("printProfile").onclick=()=>printProfile(m,photo,front,back,history);
+   document.getElementById("editFromProfile").onclick=()=>{modal.style.display="none";startEdit(m)};
+   document.getElementById("closeProfile").onclick=()=>modal.style.display="none";
+  }catch(e){
+   console.error(e);
+   panel.innerHTML=`<h3>প্রোফাইল লোড করা যায়নি</h3><p>${esc(e.message)}</p><button id="closeProfileError" class="secondary">বন্ধ করুন</button>`;
+   document.getElementById("closeProfileError").onclick=()=>modal.style.display="none";
+  }
+ }
+
+ function printProfile(m,photo,front,back,history){
   const w=window.open("","_blank","width=900,height=700");
   if(!w){showMessage("প্রিন্টের জন্য Popup অনুমতি দিন।","error");return;}
   const e=esc;
   const doc=(src,title)=>src?`<div><b>${title}</b><br><img src="${e(src)}"></div>`:`<div><b>${title}</b><p>ছবি নেই</p></div>`;
+  const latest=history.find(x=>x.credit_rating);
+  const ratingHtml=latest?
+   `<b>${e(latest.credit_rating)}</b> — স্কোর: ${(Number(latest.credit_points)>0?"+":"")}${Number(latest.credit_points)} পয়েন্ট<br>তারিখ: ${e(latest.payment_date)}<br>কিস্তি: ${money(latest.amount)}`
+   :"এখনো কোনো কিস্তির রেটিং দেওয়া হয়নি।";
+  const rows=history.length?history.map(x=>`
+   <tr><td>${e(x.payment_date||"-")}</td><td>${money(x.amount)}</td>
+   <td>${e(ratingText(x.credit_rating,x.credit_points))}</td>
+   <td>${e(x.receipt_no||"-")}</td><td>${e(x.loan_id)}</td></tr>`).join("")
+   :'<tr><td colspan="5">কোনো কিস্তির ইতিহাস নেই</td></tr>';
+
   w.document.write(`<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>সদস্য প্রোফাইল</title>
   <style>
   @page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;color:#173b2b}
@@ -288,8 +363,11 @@ button:disabled{opacity:.5}
   h1{font-size:24px;color:#14583d;margin:5px}
   .top{display:flex;gap:20px;align-items:center;margin:20px 0}
   .photo{width:125px;height:145px;object-fit:cover;border:1px solid #999;padding:4px}
-  table{width:100%;border-collapse:collapse;margin:15px 0}
-  td{border:1px solid #bbb;padding:9px}td:first-child{width:32%;font-weight:bold;background:#f1f7f3}
+  table{width:100%;border-collapse:collapse;margin:15px 0;font-size:12px}
+  td,th{border:1px solid #bbb;padding:8px;text-align:left}
+  td:first-child{font-weight:bold;background:#f1f7f3}
+  th{background:#eaf5ed}
+  .rating{border:1px solid #9ac9a7;background:#f0fdf4;padding:12px;margin:15px 0}
   .docs{display:flex;gap:12px;margin-top:10px}.docs div{flex:1;border:1px solid #bbb;padding:8px}
   .docs img{width:100%;height:130px;object-fit:contain}
   .sign{display:flex;justify-content:space-between;margin-top:60px}
@@ -298,15 +376,19 @@ button:disabled{opacity:.5}
   <header><img src="./coop-logo.jpg" onerror="this.style.display='none'"><h1>সস্তা ক্ষুদ্র সমবায় সমিতি</h1>সদস্য পরিচিতি</header>
   <section class="top">${photo?`<img class="photo" src="${e(photo)}">`:'<div class="photo"></div>'}
   <div><h2>${e(m.full_name)}</h2><b>সদস্য নম্বর: ${e(m.member_no)}</b><p>অবস্থা: ${e(m.status)}</p></div></section>
+  <h3>সর্বশেষ Credit Rating</h3><div class="rating">${ratingHtml}</div>
   <h3>ব্যক্তিগত তথ্য</h3><table>
-  <tr><td>পিতার নাম</td><td>${e(m.father_name)}</td></tr>
-  <tr><td>মোবাইল</td><td>${e(m.mobile)}</td></tr>
-  <tr><td>NID নম্বর</td><td>${e(m.nid)}</td></tr>
-  <tr><td>ঠিকানা</td><td>${e(m.address)}</td></tr>
-  <tr><td>জামিনদারের নাম</td><td>${e(m.guarantor_name)}</td></tr>
-  <tr><td>জামিনদারের মোবাইল</td><td>${e(m.guarantor_mobile)}</td></tr>
-  <tr><td>যোগদানের তারিখ</td><td>${e(m.join_date)}</td></tr>
-  </table><h3>NID-এর ছবি</h3><section class="docs">${doc(front,"NID সামনের অংশ")}${doc(back,"NID পেছনের অংশ")}</section>
+  <tr><td>পিতার নাম</td><td>${e(m.father_name||"-")}</td></tr>
+  <tr><td>মোবাইল</td><td>${e(m.mobile||"-")}</td></tr>
+  <tr><td>NID নম্বর</td><td>${e(m.nid||"-")}</td></tr>
+  <tr><td>ঠিকানা</td><td>${e(m.address||"-")}</td></tr>
+  <tr><td>জামিনদারের নাম</td><td>${e(m.guarantor_name||"-")}</td></tr>
+  <tr><td>জামিনদারের মোবাইল</td><td>${e(m.guarantor_mobile||"-")}</td></tr>
+  <tr><td>যোগদানের তারিখ</td><td>${e(m.join_date||"-")}</td></tr>
+  </table>
+  <h3>কিস্তি ও Credit Rating-এর সম্পূর্ণ ইতিহাস</h3>
+  <table><thead><tr><th>তারিখ</th><th>কিস্তির পরিমাণ</th><th>রেটিং ও পয়েন্ট</th><th>রসিদ নম্বর</th><th>ঋণ ID</th></tr></thead><tbody>${rows}</tbody></table>
+  <h3>NID-এর ছবি</h3><section class="docs">${doc(front,"NID সামনের অংশ")}${doc(back,"NID পেছনের অংশ")}</section>
   <section class="sign"><div>সদস্যের স্বাক্ষর</div><div>সমিতির দায়িত্বপ্রাপ্ত ব্যক্তির স্বাক্ষর</div></section>
   </main><script>
   window.onload=()=>Promise.all([...document.images].map(i=>i.complete?Promise.resolve():new Promise(r=>{i.onload=r;i.onerror=r}))).then(()=>setTimeout(()=>window.print(),300));
