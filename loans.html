@@ -54,6 +54,8 @@ th{background:#eaf3ec;color:#145c39}
 .report-actions{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
 .printbtn{background:#145c39;color:white}
 .csvbtn{background:#1769aa;color:white}
+.editbtn{background:#e6a817;color:#222;padding:7px 10px;margin:2px}
+.history-card{margin-top:18px}
 @media(max-width:700px){
 .grid,.stats{grid-template-columns:1fr 1fr}
 .card{padding:14px}
@@ -267,7 +269,7 @@ table{min-width:0}
 <table>
 <thead>
 <tr>
-<th>Member ID</th><th>নাম</th><th>ঋণ</th><th>পরিশোধযোগ্য</th><th>আদায়</th><th>বকেয়া</th>
+<th>Member ID</th><th>নাম</th><th>ঋণ</th><th>পরিশোধযোগ্য</th><th>আদায়</th><th>বকেয়া</th><th>তারিখ</th><th>Edit</th>
 </tr>
 </thead>
 <tbody id="givenList"></tbody>
@@ -281,12 +283,27 @@ table{min-width:0}
 <table>
 <thead>
 <tr>
-<th>ঋণদাতা</th><th>ঋণ</th><th>পরিশোধযোগ্য</th><th>পরিশোধ</th><th>বকেয়া</th>
+<th>ঋণদাতা</th><th>ঋণ</th><th>পরিশোধযোগ্য</th><th>পরিশোধ</th><th>বকেয়া</th><th>তারিখ</th><th>Edit</th>
 </tr>
 </thead>
 <tbody id="receivedList"></tbody>
 </table>
 </div>
+</div>
+
+<div class="card history-card">
+<h3>সদস্যের কিস্তি আদায়ের ইতিহাস — Edit</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>তারিখ</th><th>সদস্য</th><th>পরিমাণ</th><th>রসিদ</th><th>Credit Rating</th><th>Points</th><th>Edit</th></tr></thead>
+<tbody id="memberPaymentList"><tr><td colspan="7">লোড হচ্ছে...</td></tr></tbody>
+</table></div>
+</div>
+<div class="card history-card">
+<h3>সমিতির ঋণ পরিশোধের ইতিহাস — Edit</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>তারিখ</th><th>ঋণদাতা</th><th>পরিমাণ</th><th>রসিদ</th><th>Edit</th></tr></thead>
+<tbody id="externalPaymentList"><tr><td colspan="5">লোড হচ্ছে...</td></tr></tbody>
+</table></div>
 </div>
 
 </div>
@@ -573,7 +590,7 @@ db.from("coop_member_loans").select("*").order("id",{ascending:false}),
 db.from("coop_external_loans").select("*").order("id",{ascending:false}),
 
 db.from("coop_member_loan_payments")
-.select("loan_id,amount,payment_date"),
+.select("*"),
 
 db.from("coop_external_loan_payments")
 .select("loan_id,amount,payment_date")
@@ -972,11 +989,13 @@ return `<tr>
 <td>${money(x.total_payable)}</td>
 <td>${money(paid)}</td>
 <td>${money(Number(x.total_payable)-paid)}</td>
+<td>${safe(x.loan_date||"")}</td>
+<td><button class="editbtn" onclick="editMemberLoan('${safe(x.id)}')">Edit</button></td>
 </tr>`;
 
 }).join(""):
 
-'<tr><td colspan="6">কোনো ঋণ নেই</td></tr>';
+'<tr><td colspan="8">কোনো ঋণ নেই</td></tr>';
 
 $("receivedList").innerHTML=externalLoans.length?
 externalLoans.map(x=>{
@@ -989,12 +1008,91 @@ return `<tr>
 <td>${money(x.total_payable)}</td>
 <td>${money(paid)}</td>
 <td>${money(Number(x.total_payable)-paid)}</td>
+<td>${safe(x.loan_date||"")}</td>
+<td><button class="editbtn" onclick="editExternalLoan('${safe(x.id)}')">Edit</button></td>
 </tr>`;
 
 }).join(""):
 
-'<tr><td colspan="5">কোনো ঋণ নেই</td></tr>';
+'<tr><td colspan="7">কোনো ঋণ নেই</td></tr>';
 
+$("memberPaymentList").innerHTML=memberPayments.length?memberPayments.map(p=>{
+let loan=memberLoans.find(x=>String(x.id)===String(p.loan_id))||{};
+let m=members.find(x=>String(x.id)===String(loan.member_id))||{};
+return `<tr><td>${safe(p.payment_date||"")}</td><td>${safe(m.member_no||"")} - ${safe(m.full_name||"")}</td><td>${money(p.amount)}</td><td>${safe(p.receipt_no||"")}</td><td>${safe(p.credit_rating||"")}</td><td>${safe(p.credit_points??"")}</td><td><button class="editbtn" onclick="editMemberPayment('${safe(p.id)}')">Edit</button></td></tr>`;
+}).join(""):'<tr><td colspan="7">কোনো কিস্তি আদায় নেই</td></tr>';
+
+$("externalPaymentList").innerHTML=externalPayments.length?externalPayments.map(p=>{
+let loan=externalLoans.find(x=>String(x.id)===String(p.loan_id))||{};
+return `<tr><td>${safe(p.payment_date||"")}</td><td>${safe(loan.lender_name||"")}</td><td>${money(p.amount)}</td><td>${safe(p.receipt_no||"")}</td><td><button class="editbtn" onclick="editExternalPayment('${safe(p.id)}')">Edit</button></td></tr>`;
+}).join(""):'<tr><td colspan="5">কোনো পরিশোধ নেই</td></tr>';
+
+}
+
+
+// ================= EDIT FUNCTIONS =================
+// Prompt-এ Cancel করলে কোনো তথ্য পরিবর্তন হবে না।
+async function updateRecord(table,id,values){
+  const {error}=await db.from(table).update(values).eq("id",id);
+  if(error) throw error;
+  await loadLoans();
+  showMsg("তথ্য সফলভাবে Update হয়েছে।","green");
+}
+async function editMemberLoan(id){
+  const x=memberLoans.find(v=>String(v.id)===String(id)); if(!x)return;
+  try{
+    const amount=prompt("ঋণের পরিমাণ:",x.loan_amount); if(amount===null)return;
+    const rate=prompt("বার্ষিক সুদের হার (%):",x.interest_rate); if(rate===null)return;
+    const months=prompt("মেয়াদ (মাস):",x.duration_months); if(months===null)return;
+    const date=prompt("ঋণ প্রদানের তারিখ (YYYY-MM-DD):",x.loan_date||""); if(date===null)return;
+    const first=prompt("প্রথম কিস্তির তারিখ (YYYY-MM-DD):",x.first_installment_date||""); if(first===null)return;
+    const purpose=prompt("ঋণের উদ্দেশ্য:",x.purpose||""); if(purpose===null)return;
+    const remarks=prompt("মন্তব্য:",x.remarks||""); if(remarks===null)return;
+    if(Number(amount)<=0||Number(rate)<0||Number(months)<1||!Number.isFinite(+amount)||!Number.isFinite(+rate)||!Number.isInteger(+months)){alert("পরিমাণ, সুদ ও মেয়াদ সঠিক দিন।");return;}
+    const c=calculate(+amount,+rate,+months);
+    await updateRecord("coop_member_loans",id,{loan_amount:+amount,interest_rate:+rate,interest_amount:c.interest,total_payable:c.total,duration_months:+months,installment_amount:c.installment,loan_date:date,first_installment_date:first||null,purpose:purpose||null,remarks:remarks||null});
+  }catch(e){showMsg("Edit হয়নি: "+e.message);}
+}
+async function editExternalLoan(id){
+  const x=externalLoans.find(v=>String(v.id)===String(id)); if(!x)return;
+  try{
+    const name=prompt("ঋণদাতার নাম:",x.lender_name||""); if(name===null)return;
+    const mobile=prompt("মোবাইল:",x.lender_mobile||""); if(mobile===null)return;
+    const amount=prompt("ঋণের পরিমাণ:",x.loan_amount); if(amount===null)return;
+    const rate=prompt("বার্ষিক সুদের হার (%):",x.interest_rate); if(rate===null)return;
+    const months=prompt("মেয়াদ (মাস):",x.duration_months); if(months===null)return;
+    const date=prompt("ঋণ গ্রহণের তারিখ (YYYY-MM-DD):",x.loan_date||""); if(date===null)return;
+    const first=prompt("প্রথম কিস্তির তারিখ (YYYY-MM-DD):",x.first_installment_date||""); if(first===null)return;
+    const purpose=prompt("উদ্দেশ্য:",x.purpose||""); if(purpose===null)return;
+    const remarks=prompt("মন্তব্য:",x.remarks||""); if(remarks===null)return;
+    if(!name.trim()||+amount<=0||+rate<0||+months<1||!Number.isFinite(+amount)||!Number.isFinite(+rate)||!Number.isInteger(+months)){alert("তথ্য সঠিকভাবে দিন।");return;}
+    const c=calculate(+amount,+rate,+months);
+    await updateRecord("coop_external_loans",id,{lender_name:name.trim(),lender_mobile:mobile||null,loan_amount:+amount,interest_rate:+rate,interest_amount:c.interest,total_payable:c.total,duration_months:+months,installment_amount:c.installment,loan_date:date,first_installment_date:first||null,purpose:purpose||null,remarks:remarks||null});
+  }catch(e){showMsg("Edit হয়নি: "+e.message);}
+}
+async function editMemberPayment(id){
+  const p=memberPayments.find(v=>String(v.id)===String(id)); if(!p)return;
+  try{
+    const amount=prompt("আদায়ের পরিমাণ:",p.amount); if(amount===null)return;
+    const date=prompt("আদায়ের তারিখ (YYYY-MM-DD):",p.payment_date||""); if(date===null)return;
+    const receipt=prompt("রসিদ নম্বর:",p.receipt_no||""); if(receipt===null)return;
+    const remarks=prompt("মন্তব্য:",p.remarks||""); if(remarks===null)return;
+    const rating=prompt("Credit Rating (Super Excellent / Excellent / Very Good / Good / Normal / Low):",p.credit_rating||"Normal"); if(rating===null)return;
+    const pointsMap={"Super Excellent":5,"Excellent":4,"Very Good":3,"Good":2,"Normal":1,"Low":-1};
+    if(+amount<=0||!Number.isFinite(+amount)||!(rating in pointsMap)){alert("পরিমাণ বা Credit Rating সঠিক নয়।");return;}
+    await updateRecord("coop_member_loan_payments",id,{amount:+amount,payment_date:date,receipt_no:receipt||null,remarks:remarks||null,credit_rating:rating,credit_points:pointsMap[rating]});
+  }catch(e){showMsg("কিস্তির Edit হয়নি: "+e.message);}
+}
+async function editExternalPayment(id){
+  const p=externalPayments.find(v=>String(v.id)===String(id)); if(!p)return;
+  try{
+    const amount=prompt("পরিশোধের পরিমাণ:",p.amount); if(amount===null)return;
+    const date=prompt("পরিশোধের তারিখ (YYYY-MM-DD):",p.payment_date||""); if(date===null)return;
+    const receipt=prompt("রসিদ নম্বর:",p.receipt_no||""); if(receipt===null)return;
+    const remarks=prompt("মন্তব্য:",p.remarks||""); if(remarks===null)return;
+    if(+amount<=0||!Number.isFinite(+amount)){alert("পরিমাণ সঠিক নয়।");return;}
+    await updateRecord("coop_external_loan_payments",id,{amount:+amount,payment_date:date,receipt_no:receipt||null,remarks:remarks||null});
+  }catch(e){showMsg("পরিশোধ Edit হয়নি: "+e.message);}
 }
 
 // মাসিক রিপোর্টের বছর
