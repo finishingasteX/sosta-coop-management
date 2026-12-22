@@ -75,6 +75,7 @@ body{background:white}
 .card{box-shadow:none;border:1px solid #ddd;break-inside:avoid}
 table{min-width:0}
 }
+.deletebtn{background:#b42318;color:#fff;border:0;border-radius:6px;padding:7px 10px;cursor:pointer;margin:3px}.editbtn{cursor:pointer;margin:3px}
 </style>
 </head>
 
@@ -269,7 +270,7 @@ table{min-width:0}
 <table>
 <thead>
 <tr>
-<th>Member ID</th><th>নাম</th><th>ঋণ</th><th>পরিশোধযোগ্য</th><th>আদায়</th><th>বকেয়া</th><th>তারিখ</th><th>Edit</th>
+<th>Member ID</th><th>নাম</th><th>ঋণ</th><th>পরিশোধযোগ্য</th><th>আদায়</th><th>বকেয়া</th><th>তারিখ</th><th>সংশোধন / মুছুন</th>
 </tr>
 </thead>
 <tbody id="givenList"></tbody>
@@ -283,7 +284,7 @@ table{min-width:0}
 <table>
 <thead>
 <tr>
-<th>ঋণদাতা</th><th>ঋণ</th><th>পরিশোধযোগ্য</th><th>পরিশোধ</th><th>বকেয়া</th><th>তারিখ</th><th>Edit</th>
+<th>ঋণদাতা</th><th>ঋণ</th><th>পরিশোধযোগ্য</th><th>পরিশোধ</th><th>বকেয়া</th><th>তারিখ</th><th>সংশোধন / মুছুন</th>
 </tr>
 </thead>
 <tbody id="receivedList"></tbody>
@@ -294,14 +295,14 @@ table{min-width:0}
 <div class="card history-card">
 <h3>সদস্যের কিস্তি আদায়ের ইতিহাস — Edit</h3>
 <div class="tablewrap"><table>
-<thead><tr><th>তারিখ</th><th>সদস্য</th><th>পরিমাণ</th><th>রসিদ</th><th>Credit Rating</th><th>Points</th><th>Edit</th></tr></thead>
+<thead><tr><th>তারিখ</th><th>সদস্য</th><th>পরিমাণ</th><th>রসিদ</th><th>Credit Rating</th><th>Points</th><th>সংশোধন / মুছুন</th></tr></thead>
 <tbody id="memberPaymentList"><tr><td colspan="7">লোড হচ্ছে...</td></tr></tbody>
 </table></div>
 </div>
 <div class="card history-card">
 <h3>সমিতির ঋণ পরিশোধের ইতিহাস — Edit</h3>
 <div class="tablewrap"><table>
-<thead><tr><th>তারিখ</th><th>ঋণদাতা</th><th>পরিমাণ</th><th>রসিদ</th><th>Edit</th></tr></thead>
+<thead><tr><th>তারিখ</th><th>ঋণদাতা</th><th>পরিমাণ</th><th>রসিদ</th><th>সংশোধন / মুছুন</th></tr></thead>
 <tbody id="externalPaymentList"><tr><td colspan="5">লোড হচ্ছে...</td></tr></tbody>
 </table></div>
 </div>
@@ -593,7 +594,7 @@ db.from("coop_member_loan_payments")
 .select("*"),
 
 db.from("coop_external_loan_payments")
-.select("loan_id,amount,payment_date")
+.select("*")
 
 ]);
 
@@ -990,7 +991,7 @@ return `<tr>
 <td>${money(paid)}</td>
 <td>${money(Number(x.total_payable)-paid)}</td>
 <td>${safe(x.loan_date||"")}</td>
-<td><button class="editbtn" onclick="editMemberLoan('${safe(x.id)}')">Edit</button></td>
+<td><button class="editbtn" onclick="editMemberLoan('${safe(x.id)}')">তারিখ/তথ্য Edit</button> <button class="deletebtn" onclick="deleteMemberLoan('${safe(x.id)}')">মুছুন</button></td>
 </tr>`;
 
 }).join(""):
@@ -1009,7 +1010,7 @@ return `<tr>
 <td>${money(paid)}</td>
 <td>${money(Number(x.total_payable)-paid)}</td>
 <td>${safe(x.loan_date||"")}</td>
-<td><button class="editbtn" onclick="editExternalLoan('${safe(x.id)}')">Edit</button></td>
+<td><button class="editbtn" onclick="editExternalLoan('${safe(x.id)}')">তারিখ/তথ্য Edit</button> <button class="deletebtn" onclick="deleteExternalLoan('${safe(x.id)}')">মুছুন</button></td>
 </tr>`;
 
 }).join(""):
@@ -1019,12 +1020,12 @@ return `<tr>
 $("memberPaymentList").innerHTML=memberPayments.length?memberPayments.map(p=>{
 let loan=memberLoans.find(x=>String(x.id)===String(p.loan_id))||{};
 let m=members.find(x=>String(x.id)===String(loan.member_id))||{};
-return `<tr><td>${safe(p.payment_date||"")}</td><td>${safe(m.member_no||"")} - ${safe(m.full_name||"")}</td><td>${money(p.amount)}</td><td>${safe(p.receipt_no||"")}</td><td>${safe(p.credit_rating||"")}</td><td>${safe(p.credit_points??"")}</td><td><button class="editbtn" onclick="editMemberPayment('${safe(p.id)}')">Edit</button></td></tr>`;
+return `<tr><td>${safe(p.payment_date||"")}</td><td>${safe(m.member_no||"")} - ${safe(m.full_name||"")}</td><td>${money(p.amount)}</td><td>${safe(p.receipt_no||"")}</td><td>${safe(p.credit_rating||"")}</td><td>${safe(p.credit_points??"")}</td><td><button class="editbtn" onclick="editMemberPayment('${safe(p.id)}')">Edit</button> <button class="deletebtn" onclick="deleteMemberPayment('${safe(p.id)}')">মুছুন</button></td></tr>`;
 }).join(""):'<tr><td colspan="7">কোনো কিস্তি আদায় নেই</td></tr>';
 
 $("externalPaymentList").innerHTML=externalPayments.length?externalPayments.map(p=>{
 let loan=externalLoans.find(x=>String(x.id)===String(p.loan_id))||{};
-return `<tr><td>${safe(p.payment_date||"")}</td><td>${safe(loan.lender_name||"")}</td><td>${money(p.amount)}</td><td>${safe(p.receipt_no||"")}</td><td><button class="editbtn" onclick="editExternalPayment('${safe(p.id)}')">Edit</button></td></tr>`;
+return `<tr><td>${safe(p.payment_date||"")}</td><td>${safe(loan.lender_name||"")}</td><td>${money(p.amount)}</td><td>${safe(p.receipt_no||"")}</td><td><button class="editbtn" onclick="editExternalPayment('${safe(p.id)}')">Edit</button> <button class="deletebtn" onclick="deleteExternalPayment('${safe(p.id)}')">মুছুন</button></td></tr>`;
 }).join(""):'<tr><td colspan="5">কোনো পরিশোধ নেই</td></tr>';
 
 }
@@ -1033,10 +1034,45 @@ return `<tr><td>${safe(p.payment_date||"")}</td><td>${safe(loan.lender_name||"")
 // ================= EDIT FUNCTIONS =================
 // Prompt-এ Cancel করলে কোনো তথ্য পরিবর্তন হবে না।
 async function updateRecord(table,id,values){
-  const {error}=await db.from(table).update(values).eq("id",id);
+  const {data,error}=await db.from(table).update(values).eq("id",id).select("id").maybeSingle();
   if(error) throw error;
+  if(!data) throw new Error("তথ্য পরিবর্তনের অনুমতি নেই (Supabase UPDATE policy পরীক্ষা করুন) অথবা রেকর্ডটি পাওয়া যায়নি।");
   await loadLoans();
   showMsg("তথ্য সফলভাবে Update হয়েছে।","green");
+}
+async function deleteRecord(table,id){
+  const {data,error}=await db.from(table).delete().eq("id",id).select("id").maybeSingle();
+  if(error) throw error;
+  if(!data) throw new Error("মুছার অনুমতি নেই (Supabase DELETE policy পরীক্ষা করুন) অথবা রেকর্ডটি পাওয়া যায়নি।");
+  await loadLoans();
+}
+async function deleteMemberLoan(id){
+  if(!confirm("এই সদস্য ঋণ এবং এর সব কিস্তি আদায়ের ইতিহাস স্থায়ীভাবে মুছবেন?"))return;
+  try{
+    const {error:pe}=await db.from("coop_member_loan_payments").delete().eq("loan_id",id);
+    if(pe)throw pe;
+    await deleteRecord("coop_member_loans",id);
+    showMsg("ঋণ ও সংশ্লিষ্ট কিস্তির ইতিহাস মুছে ফেলা হয়েছে।","green");
+  }catch(e){showMsg("ঋণ মুছতে পারেনি: "+e.message);}
+}
+async function deleteExternalLoan(id){
+  if(!confirm("এই ঋণ গ্রহণের রেকর্ড এবং এর সব পরিশোধের ইতিহাস স্থায়ীভাবে মুছবেন?"))return;
+  try{
+    const {error:pe}=await db.from("coop_external_loan_payments").delete().eq("loan_id",id);
+    if(pe)throw pe;
+    await deleteRecord("coop_external_loans",id);
+    showMsg("ঋণ গ্রহণ ও সংশ্লিষ্ট পরিশোধের ইতিহাস মুছে ফেলা হয়েছে।","green");
+  }catch(e){showMsg("ঋণ মুছতে পারেনি: "+e.message);}
+}
+async function deleteMemberPayment(id){
+  if(!confirm("এই কিস্তি আদায়ের রেকর্ডটি মুছবেন?"))return;
+  try{await deleteRecord("coop_member_loan_payments",id);showMsg("কিস্তির রেকর্ড মুছে ফেলা হয়েছে।","green");}
+  catch(e){showMsg("কিস্তি মুছতে পারেনি: "+e.message);}
+}
+async function deleteExternalPayment(id){
+  if(!confirm("এই ঋণ পরিশোধের রেকর্ডটি মুছবেন?"))return;
+  try{await deleteRecord("coop_external_loan_payments",id);showMsg("পরিশোধের রেকর্ড মুছে ফেলা হয়েছে।","green");}
+  catch(e){showMsg("পরিশোধ মুছতে পারেনি: "+e.message);}
 }
 async function editMemberLoan(id){
   const x=memberLoans.find(v=>String(v.id)===String(id)); if(!x)return;
