@@ -1,6 +1,8 @@
 name: Sosta daily Supabase backup
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
   schedule:
     # 12:00 AM Bangladesh time (UTC+6) = 18:00 UTC
