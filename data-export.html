@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>সমিতির সকল তথ্য Export</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f6f2;color:#183b2b;font-family:Arial,"Noto Sans Bengali",sans-serif}
+header{background:linear-gradient(120deg,#075b36,#159653);color:white;padding:18px}
+header .inner,main{max-width:1200px;margin:auto}nav{background:#075b2b;padding:12px 18px;display:flex;gap:18px;flex-wrap:wrap}
+nav a{color:white;text-decoration:none;font-weight:bold}.inner{display:flex;align-items:center;gap:15px}
+.logo{width:72px;height:72px;object-fit:contain;background:white;border-radius:12px;padding:4px}
+main{padding:20px 14px}.card{background:white;border-radius:14px;padding:20px;margin:16px 0;box-shadow:0 3px 12px #0001}
+h2,h3{color:#145c39}.actions{display:flex;gap:12px;flex-wrap:wrap}
+button{border:0;border-radius:8px;padding:13px 18px;color:white;background:#087b48;font-size:16px;font-weight:bold;cursor:pointer}
+button.pdf{background:#1765a0}button:disabled{opacity:.55;cursor:wait}
+#status{padding:13px;border-radius:8px;background:#eaf5ed;margin-top:14px;white-space:pre-wrap}
+#status.err{background:#fee2e2;color:#991b1b}.small{color:#64748b;font-size:13px;line-height:1.6}
+#preview{overflow:auto;max-height:65vh}table{border-collapse:collapse;width:100%;font-size:12px;margin:10px 0 24px}
+th,td{border:1px solid #cbd5e1;padding:6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+th{background:#eaf5ed}.section{break-before:page}.hide{display:none}
+@media print{
+ body{background:white;color:#111}header,nav,.no-print{display:none!important}main{max-width:none;padding:0}
+ .card{box-shadow:none;padding:0;margin:0}.section{break-before:page}
+ table{font-size:8px;table-layout:fixed;width:100%}th,td{padding:3px;overflow-wrap:anywhere}
+ h2,h3{color:#111} @page{size:A4 landscape;margin:10mm}
+}
+</style>
+</head>
+<body>
+<header><div class="inner"><img class="logo" src="./coop-logo.jpg" alt="লোগো"><div><h1 style="color:white;margin:0">সস্তা ক্ষুদ্র সমবায় সমিতি</h1><div>সকল সদস্য ও আর্থিক তথ্য Export</div></div></div></header>
+<nav class="no-print"><a href="./dashboard.html">⌂ ড্যাশবোর্ড</a><a href="./members.html">সদস্য</a><a href="./loans.html">ঋণ ব্যবস্থাপনা</a></nav>
+<main>
+<div class="card no-print">
+<h2>সমিতির সকল তথ্য ডাউনলোড</h2>
+<p>এখানে সদস্যদের সম্পূর্ণ তথ্য, ঋণ প্রদান, ঋণ গ্রহণ, কিস্তি আদায় ও কিস্তি পরিশোধের সব রেকর্ড একসাথে নেওয়া হবে। সদস্যের ছবি ও NID-এর জন্য Excel-এ নিরাপদ অস্থায়ী লিংক যোগ হবে।</p>
+<div class="actions"><button id="loadBtn">১. সকল তথ্য সংগ্রহ করুন</button><button id="excelBtn" disabled>Excel ডাউনলোড</button><button class="pdf" id="pdfBtn" disabled>PDF ডাউনলোড / Print</button></div>
+<div id="status">প্রথমে “সকল তথ্য সংগ্রহ করুন” চাপুন।</div>
+<p class="small">শুধু সক্রিয় Admin অ্যাকাউন্ট এই পেজ ব্যবহার করতে পারবে। PDF বাটনে চাপার পর Print উইন্ডো খুলবে—Destination থেকে “Save as PDF” নির্বাচন করুন।</p>
+</div>
+<div class="card"><div id="summary"></div><div id="preview"></div></div>
+</main>
+<script>
+(async()=>{
+const $=id=>document.getElementById(id);
+let db=null, datasets={}, busy=false;
+const specs=[
+ {key:"members",table:"coop_members",title:"সদস্যদের সম্পূর্ণ তথ্য"},
+ {key:"memberLoans",table:"coop_member_loans",title:"সদস্যদের দেওয়া ঋণ"},
+ {key:"externalLoans",table:"coop_external_loans",title:"সমিতির গ্রহণ করা ঋণ"},
+ {key:"memberPayments",table:"coop_member_loan_payments",title:"সদস্যদের কিস্তি আদায়"},
+ {key:"externalPayments",table:"coop_external_loan_payments",title:"সমিতির ঋণ পরিশোধ"}
+];
+function status(t,err=false){$("status").textContent=t;$("status").className=err?"err":""}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function plain(v){if(v===null||v===undefined)return "";if(typeof v==="object")return JSON.stringify(v);return String(v)}
+async function fetchAll(table){
+ let out=[],from=0,step=1000;
+ while(true){
+  const {data,error}=await db.from(table).select("*").order("id",{ascending:true}).range(from,from+step-1);
+  if(error)throw new Error(table+": "+error.message);
+  const rows=data||[];out.push(...rows);
+  if(rows.length<step)break;
+  from+=step;
+  if(from>1000000)throw new Error(table+": অস্বাভাবিক বেশি রেকর্ড; নিরাপত্তার জন্য থামানো হয়েছে।");
+ }
+ return out;
+}
+async function signed(path){
+ if(!path)return "";
+ const {data,error}=await db.storage.from("coop-member-documents").createSignedUrl(path,3600);
+ if(error){console.warn("Storage link failed",path,error.message);return "Storage link unavailable: "+path}
+ return data?.signedUrl||"";
+}
+function makeTable(title,rows){
+ if(!rows.length)return "<h3>"+esc(title)+"</h3><p>কোনো রেকর্ড নেই।</p>";
+ const cols=[...new Set(rows.flatMap(r=>Object.keys(r)))];
+ return '<section class="section"><h3>'+esc(title)+' ('+rows.length+')</h3><table><thead><tr>'+cols.map(c=>'<th>'+esc(c)+'</th>').join("")+'</tr></thead><tbody>'+
+ rows.map(r=>'<tr>'+cols.map(c=>'<td>'+esc(plain(r[c]))+'</td>').join("")+'</tr>').join("")+
+ '</tbody></table></section>';
+}
+async function load(){
+ if(busy)return;busy=true;$("loadBtn").disabled=true;$("excelBtn").disabled=true;$("pdfBtn").disabled=true;
+ try{
+  status("Admin অনুমতি যাচাই হচ্ছে...");
+  const {data:{session},error:authErr}=await db.auth.getSession();
+  if(authErr)throw authErr;
+  if(!session){location.href="./index.html";return}
+  const {data:admin,error:adminErr}=await db.from("coop_admins").select("user_id").eq("user_id",session.user.id).eq("is_active",true).maybeSingle();
+  if(adminErr)throw adminErr;if(!admin)throw new Error("আপনার Admin অনুমতি নেই।");
+  datasets={};
+  for(let i=0;i<specs.length;i++){
+   const s=specs[i];status("তথ্য সংগ্রহ হচ্ছে ("+(i+1)+"/"+specs.length+"): "+s.title);
+   datasets[s.key]=await fetchAll(s.table);
+  }
+  status("সদস্যদের ছবি ও NID-এর নিরাপদ লিংক তৈরি হচ্ছে...");
+  for(const m of datasets.members){
+   m.member_photo_url=await signed(m.member_photo_path);
+   m.nid_front_url=await signed(m.nid_front_path);
+   m.nid_back_url=await signed(m.nid_back_path);
+  }
+  $("summary").innerHTML="<h2>তথ্য সংগ্রহ সম্পন্ন</h2><p>"+specs.map(s=>esc(s.title)+": <b>"+datasets[s.key].length+"</b>").join(" | ")+"</p>";
+  $("preview").innerHTML=specs.map(s=>makeTable(s.title,datasets[s.key])).join("");
+  $("excelBtn").disabled=false;$("pdfBtn").disabled=false;
+  status("সব তথ্য সংগ্রহ হয়েছে। এখন Excel অথবা PDF ডাউনলোড করুন।");
+ }catch(e){console.error(e);status("তথ্য সংগ্রহ ব্যর্থ: "+(e.message||e),true)}
+ finally{$("loadBtn").disabled=false;busy=false}
+}
+$("loadBtn").onclick=load;
+$("excelBtn").onclick=()=>{
+ if(!window.XLSX){status("Excel লাইব্রেরি লোড হয়নি। পেজ Refresh করে আবার চেষ্টা করুন।",true);return}
+ const wb=XLSX.utils.book_new();
+ for(const s of specs){
+  const rows=datasets[s.key]||[];
+  const ws=XLSX.utils.json_to_sheet(rows.length?rows:[{তথ্য:"কোনো রেকর্ড নেই"}]);
+  XLSX.utils.book_append_sheet(wb,ws,s.key.slice(0,31));
+ }
+ XLSX.writeFile(wb,"SOSTA_All_Data_"+new Date().toISOString().slice(0,10)+".xlsx");
+};
+$("pdfBtn").onclick=()=>window.print();
+try{
+ if(!window.supabase||!window.ASTEX_CONFIG?.SUPABASE_URL||!window.ASTEX_CONFIG?.SUPABASE_KEY)throw new Error("Supabase config.js পাওয়া যায়নি।");
+ db=window.supabase.createClient(window.ASTEX_CONFIG.SUPABASE_URL,window.ASTEX_CONFIG.SUPABASE_KEY);
+ const {data:{session}}=await db.auth.getSession();
+ if(!session){location.href="./index.html";return}
+ const {data:admin,error}=await db.from("coop_admins").select("user_id").eq("user_id",session.user.id).eq("is_active",true).maybeSingle();
+ if(error)throw error;if(!admin)throw new Error("Admin access পাওয়া যায়নি।");
+ status("Admin যাচাই সম্পন্ন। সকল তথ্য সংগ্রহ করতে বাটনে চাপুন।");
+}catch(e){status(e.message||String(e),true)}
+})();
+</script>
+</body>
+</html>
