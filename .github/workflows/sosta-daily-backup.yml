@@ -1,0 +1,33 @@
+name: Sosta daily Supabase backup
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 12:00 AM Bangladesh time (UTC+6) = 18:00 UTC
+    - cron: '0 18 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client and Python packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          python -m pip install --upgrade pip
+          pip install requests google-api-python-client google-auth
+
+      - name: Create database and Storage backup, upload to Google Drive
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          GOOGLE_DRIVE_FOLDER_ID: '19zcr5SsUZJToM5yp2GM4TKjAZZzHOFl9'
+        run: python scripts/sosta_backup.py
