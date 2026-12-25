@@ -9,13 +9,15 @@ from zoneinfo import ZoneInfo
 from urllib.parse import quote, urlsplit
 
 import requests
-from google.oauth2 import service_account
+from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 
 DB_URL = os.environ.get("SUPABASE_DB_URL", "").strip()
 SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
-SERVICE_ACCOUNT_JSON = os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON", "").strip()
+OAUTH_CLIENT_ID = os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "").strip()
+OAUTH_CLIENT_SECRET = os.environ.get("GOOGLE_OAUTH_CLIENT_SECRET", "").strip()
+OAUTH_REFRESH_TOKEN = os.environ.get("GOOGLE_OAUTH_REFRESH_TOKEN", "").strip()
 FOLDER_ID = os.environ.get("GOOGLE_DRIVE_FOLDER_ID", "").strip()
 BUCKET = "coop-member-documents"
 BASE = Path("sosta-backup-work")
@@ -23,7 +25,9 @@ BASE = Path("sosta-backup-work")
 required = {
     "SUPABASE_DB_URL": DB_URL,
     "SUPABASE_SERVICE_ROLE_KEY": SERVICE_KEY,
-    "GOOGLE_SERVICE_ACCOUNT_JSON": SERVICE_ACCOUNT_JSON,
+    "GOOGLE_OAUTH_CLIENT_ID": OAUTH_CLIENT_ID,
+    "GOOGLE_OAUTH_CLIENT_SECRET": OAUTH_CLIENT_SECRET,
+    "GOOGLE_OAUTH_REFRESH_TOKEN": OAUTH_REFRESH_TOKEN,
     "GOOGLE_DRIVE_FOLDER_ID": FOLDER_ID,
 }
 for name, value in required.items():
@@ -154,14 +158,13 @@ if not archive.exists() or archive.stat().st_size == 0:
     raise SystemExit("Backup archive was not created or is empty.")
 print(f"Backup archive created: {archive.name} ({archive.stat().st_size} bytes)")
 
-# Upload the archive to the Google Drive folder shared with the service account.
-try:
-    service_info = json.loads(SERVICE_ACCOUNT_JSON)
-except json.JSONDecodeError as exc:
-    raise SystemExit("GOOGLE_SERVICE_ACCOUNT_JSON is not valid JSON.") from exc
-
-credentials = service_account.Credentials.from_service_account_info(
-    service_info,
+# Upload using the user's own Google Drive OAuth account (personal Gmail quota).
+credentials = Credentials(
+    token=None,
+    refresh_token=OAUTH_REFRESH_TOKEN,
+    token_uri="https://oauth2.googleapis.com/token",
+    client_id=OAUTH_CLIENT_ID,
+    client_secret=OAUTH_CLIENT_SECRET,
     scopes=["https://www.googleapis.com/auth/drive"],
 )
 drive = build("drive", "v3", credentials=credentials, cache_discovery=False)
@@ -175,7 +178,6 @@ created = drive.files().create(
     body=metadata,
     media_body=media,
     fields="id,name,webViewLink",
-    supportsAllDrives=True,
 ).execute()
 if not created.get("id"):
     raise SystemExit("Google Drive did not return a file ID; upload is unconfirmed.")
