@@ -124,6 +124,10 @@ button:disabled{opacity:.5}
 
  <section class="card">
   <h3>👥 সংরক্ষিত সদস্য তালিকা</h3>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
+   <button type="button" id="downloadAllDocs" style="background:#1d4ed8">⬇️ সকল সদস্যের ছবি ও NID ZIP ডাউনলোড</button>
+  </div>
+  <p class="small-note">সব সদস্যের ছবি, NID সামনে ও পেছনের ছবি সদস্যের নাম ও নম্বর অনুযায়ী আলাদা ফোল্ডারে ডাউনলোড হবে।</p>
   <input id="search" placeholder="সদস্য নম্বর, নাম বা মোবাইল দিয়ে খুঁজুন">
   <div id="memberList">সদস্য তালিকা লোড হচ্ছে...</div>
  </section>
@@ -312,6 +316,79 @@ button:disabled{opacity:.5}
 
   members=data||[];
   await renderMembers();
+ }
+
+ async function downloadAllMemberDocs(){
+  const btn=document.getElementById("downloadAllDocs");
+  btn.disabled=true;
+  btn.textContent="ছবি সংগ্রহ হচ্ছে... অপেক্ষা করুন";
+  try{
+   if(!window.JSZip){
+    await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js");
+   }
+   if(!window.JSZip)throw Error("ZIP লাইব্রেরি লোড হয়নি। ইন্টারনেট সংযোগ পরীক্ষা করুন।");
+
+   const all=[];
+   const pageSize=500;
+   for(let from=0; ; from+=pageSize){
+    const {data,error}=await db.from("coop_members")
+     .select("id,member_no,full_name,member_photo_path,nid_front_path,nid_back_path")
+     .order("id",{ascending:true})
+     .range(from,from+pageSize-1);
+    if(error)throw error;
+    all.push(...(data||[]));
+    if(!data||data.length<pageSize)break;
+   }
+   if(!all.length)throw Error("কোনো সদস্য পাওয়া যায়নি।");
+
+   const zip=new JSZip();
+   let downloaded=0,missing=0,failed=0;
+   const clean=s=>String(s||"").replace(/[\\/:*?"<>|]/g,"_").trim()||"নাম-নেই";
+   for(let i=0;i<all.length;i++){
+    const m=all[i];
+    const folder=clean(m.member_no)+"_"+clean(m.full_name);
+    const docs=[
+     ["member_photo_path","SELF_PHOTO"],
+     ["nid_front_path","NID_FRONT"],
+     ["nid_back_path","NID_BACK"]
+    ];
+    for(const [field,label] of docs){
+     const path=m[field];
+     if(!path){missing++;continue;}
+     try{
+      const {data,error}=await db.storage.from(BUCKET).createSignedUrl(path,600);
+      if(error||!data?.signedUrl)throw error||Error("Signed URL পাওয়া যায়নি");
+      const response=await fetch(data.signedUrl);
+      if(!response.ok)throw Error("ছবি ডাউনলোড হয়নি");
+      const blob=await response.blob();
+      const ext=(String(path).split(".").pop()||"jpg").split("?")[0];
+      zip.file(folder+"/"+clean(m.member_no)+"_"+label+"."+clean(ext),blob);
+      downloaded++;
+     }catch(err){
+      console.warn("ছবি পাওয়া যায়নি:",m.member_no,field,err);
+      failed++;
+     }
+    }
+    btn.textContent="ছবি সংগ্রহ হচ্ছে... "+(i+1)+"/"+all.length+" সদস্য";
+   }
+   if(!downloaded)throw Error("কোনো ছবি ডাউনলোড করা যায়নি। Storage permission ও ফাইলের path পরীক্ষা করুন।");
+   const blob=await zip.generateAsync({type:"blob"});
+   const url=URL.createObjectURL(blob);
+   const a=document.createElement("a");
+   a.href=url;
+   a.download="SOSTA_ALL_MEMBER_PHOTOS_NID_"+new Date().toISOString().slice(0,10)+".zip";
+   document.body.appendChild(a);
+   a.click();
+   a.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),30000);
+   showMessage("ZIP তৈরি হয়েছে। মোট সদস্য: "+all.length+" | ডাউনলোড করা ছবি: "+downloaded+" | ছবি নেই: "+missing+" | ডাউনলোডে সমস্যা: "+failed);
+  }catch(e){
+   console.error(e);
+   showMessage("ZIP ডাউনলোড করা যায়নি: "+e.message,"error");
+  }finally{
+   btn.disabled=false;
+   btn.textContent="⬇️ সকল সদস্যের ছবি ও NID ZIP ডাউনলোড";
+  }
  }
 
  async function renderMembers(){
@@ -921,6 +998,7 @@ button:disabled{opacity:.5}
   }
  });
 
+ document.getElementById("downloadAllDocs").addEventListener("click",downloadAllMemberDocs);
  document.getElementById("search").addEventListener("input",renderMembers);
 
  document.getElementById("logout").onclick=async e=>{
